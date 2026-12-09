@@ -48,8 +48,11 @@ if (raw.NODE_ENV === 'production' && raw.JWT_ACCESS_SECRET.startsWith('dev-')) {
   process.exit(1);
 }
 
-if (raw.NODE_ENV === 'production' && /127\.0\.0\.1|localhost/.test(raw.MONGODB_URI)) {
-  console.error('Production орчинд MONGODB_URI-г (жишээ нь MongoDB Atlas) заавал тохируулна уу.');
+const isHosted = raw.NODE_ENV === 'production' || Boolean(process.env.RENDER);
+if (isHosted && /127\.0\.0\.1|localhost/.test(raw.MONGODB_URI)) {
+  console.error(
+    'MONGODB_URI тохируулагдаагүй байна (одоогийн утга: localhost). Хостинг дээр Environment хэсэгт MongoDB Atlas-ын холболтын мөрийг MONGODB_URI нэрээр нэмнэ үү.'
+  );
   process.exit(1);
 }
 
