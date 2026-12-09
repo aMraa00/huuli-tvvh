@@ -13,7 +13,7 @@
     "import:laws": "node --use-system-ca --import tsx scripts/importLaws.ts",
     "import:questions": "node --use-system-ca --import tsx scripts/importQuestions.ts",
     "generate:content": "node --use-system-ca --import tsx scripts/generateContent.ts",
-    "test": "node --use-system-ca ./node_modules/vitest/vitest.mjs run",
+    "test": "vitest run",
     "smoke": "node --use-system-ca --import tsx scripts/smoke.ts"
   },
   "dependencies": {
