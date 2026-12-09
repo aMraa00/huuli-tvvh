@@ -35,7 +35,9 @@ const schema = z.object({
   ELEVENLABS_MODEL_ID: z.string().default('eleven_v4')
 });
 
-const parsed = schema.safeParse(Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== '')));
+const source = Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== ''));
+source.MONGODB_URI ??= source.MONGO_URI ?? source.DATABASE_URL;
+const parsed = schema.safeParse(source);
 if (!parsed.success) {
   console.error('Орчны хувьсагч буруу байна:', parsed.error.flatten().fieldErrors);
   process.exit(1);
