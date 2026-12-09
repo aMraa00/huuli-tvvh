@@ -3,9 +3,60 @@ import { articleSpeech, expandDottedNumbersForSpeech } from './mnSpeech';
 
 export type TtsVoice = 'ariunaa' | 'yesui' | 'bataa';
 
-let currentAudio: HTMLAudioElement | null = null;
+let player: HTMLAudioElement | null = null;
+let playerUnlocked = false;
+let silentUrl: string | null = null;
 let currentUrl: string | null = null;
 let abortCtrl: AbortController | null = null;
+
+/**
+ * Утасны браузер (Chrome Android, iOS Safari) хэрэглэгчийн дарсан мөчөөс хойш
+ * fetch-ийн дараа шинэ Audio-г play() хийхийг хориглодог. Тиймээс нэг л Audio
+ * элементийг дарсан мөчид чимээгүй дуугаар «нээж», бүх хэсгийг түүгээр тоглуулна.
+ */
+function getPlayer(): HTMLAudioElement {
+  if (!player) {
+    player = new Audio();
+    player.preload = 'auto';
+    player.setAttribute('playsinline', '');
+  }
+  return player;
+}
+
+function silentWavUrl(): string {
+  if (silentUrl) return silentUrl;
+  const samples = 800;
+  const view = new DataView(new ArrayBuffer(44 + samples * 2));
+  const ascii = (offset: number, s: string) => [...s].forEach((c, i) => view.setUint8(offset + i, c.charCodeAt(0)));
+  ascii(0, 'RIFF');
+  view.setUint32(4, 36 + samples * 2, true);
+  ascii(8, 'WAVE');
+  ascii(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, 8000, true);
+  view.setUint32(28, 16000, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  ascii(36, 'data');
+  view.setUint32(40, samples * 2, true);
+  silentUrl = URL.createObjectURL(new Blob([view], { type: 'audio/wav' }));
+  return silentUrl;
+}
+
+/** Товч дарах үйлдлийн дотор синхроноор дуудагдах ёстой. */
+export function unlockAudio() {
+  if (playerUnlocked || typeof Audio === 'undefined') return;
+  const audio = getPlayer();
+  audio.src = silentWavUrl();
+  audio
+    .play()
+    .then(() => {
+      playerUnlocked = true;
+    })
+    .catch(() => undefined);
+}
 
 export function ttsSupported(): boolean {
   return typeof window !== 'undefined' && typeof Audio !== 'undefined' && typeof fetch !== 'undefined';
@@ -93,12 +144,10 @@ export function splitSpeechParts(text: string): string[] {
 export function stopSpeaking() {
   abortCtrl?.abort();
   abortCtrl = null;
-  if (currentAudio) {
-    currentAudio.onended = null;
-    currentAudio.onerror = null;
-    currentAudio.pause();
-    currentAudio.src = '';
-    currentAudio = null;
+  if (player) {
+    player.onended = null;
+    player.onerror = null;
+    player.pause();
   }
   if (currentUrl) {
     URL.revokeObjectURL(currentUrl);
@@ -117,6 +166,7 @@ export function speak(
   opts?: { voice?: TtsVoice; preface?: string; onError?: (message: string) => void; onInfo?: (message: string) => void }
 ): () => void {
   stopSpeaking();
+  unlockAudio();
   const payload = prepareForSpeech(text, opts?.preface);
   if (!payload) {
     onEnd?.();
@@ -166,14 +216,13 @@ export function speak(
     new Promise<void>((resolve, reject) => {
       const url = URL.createObjectURL(blob);
       currentUrl = url;
-      const audio = new Audio(url);
-      currentAudio = audio;
+      const audio = getPlayer();
+      audio.src = url;
       const cleanup = () => {
         audio.onended = null;
         audio.onerror = null;
         URL.revokeObjectURL(url);
         if (currentUrl === url) currentUrl = null;
-        if (currentAudio === audio) currentAudio = null;
       };
       audio.onended = () => {
         cleanup();
@@ -185,7 +234,11 @@ export function speak(
       };
       audio.play().catch((e) => {
         cleanup();
-        reject(e);
+        reject(
+          e instanceof DOMException && e.name === 'NotAllowedError'
+            ? new Error('Браузер дууг автоматаар тоглуулахыг хориглолоо. «Унших» товчийг дахин дарна уу.')
+            : e
+        );
       });
     });
 
