@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "mn.stateacademy.app",
+      "sha256_cert_fingerprints": [
+        "87:50:2B:77:82:42:C2:5C:81:AC:32:01:5A:50:F8:21:76:81:1D:1C:CC:27:FA:67:E1:A5:2D:FD:14:EB:71:A8"
+      ]
+    }
+  }
+]
