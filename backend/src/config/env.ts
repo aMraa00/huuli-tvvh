@@ -48,6 +48,11 @@ if (raw.NODE_ENV === 'production' && raw.JWT_ACCESS_SECRET.startsWith('dev-')) {
   process.exit(1);
 }
 
+if (raw.NODE_ENV === 'production' && /127\.0\.0\.1|localhost/.test(raw.MONGODB_URI)) {
+  console.error('Production орчинд MONGODB_URI-г (жишээ нь MongoDB Atlas) заавал тохируулна уу.');
+  process.exit(1);
+}
+
 export const env = {
   ...raw,
   isProd: raw.NODE_ENV === 'production',
