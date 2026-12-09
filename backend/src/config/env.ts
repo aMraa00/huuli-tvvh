@@ -62,6 +62,9 @@ export const env = {
   ...raw,
   isProd: raw.NODE_ENV === 'production',
   isTest: raw.NODE_ENV === 'test',
-  corsOrigins: raw.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean),
-  cookieSecure: raw.COOKIE_SECURE ?? raw.NODE_ENV === 'production'
+  corsOrigins: raw.CORS_ORIGINS.split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean),
+  COOKIE_SAMESITE: process.env.COOKIE_SAMESITE ? raw.COOKIE_SAMESITE : isHosted ? ('none' as const) : raw.COOKIE_SAMESITE,
+  cookieSecure: raw.COOKIE_SECURE ?? isHosted
 };
