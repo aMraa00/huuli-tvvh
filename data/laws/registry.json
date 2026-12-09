@@ -1,0 +1,74 @@
+{
+  "$comment": "Хуулийн эх сурвалжийн бүртгэл. expectedOfficialName нь legalinfo.mn хуудасны гарчигтай яг таарах ёстой — таарахгүй бол импорт зогсоно. requestedLabel нь даалгаварт өгөгдсөн нэр бөгөөд бодит нэрээс ялгаатай байж болно.",
+  "verifiedAt": "2026-12-09",
+  "laws": [
+    {
+      "slug": "undsen-khuul",
+      "order": 1,
+      "category": "constitution",
+      "sourceUrl": "https://legalinfo.mn/mn/detail/367",
+      "sourceLawId": "367",
+      "requestedLabel": "Монгол Улсын Үндсэн хууль",
+      "expectedOfficialName": "МОНГОЛ УЛСЫН ҮНДСЭН ХУУЛЬ",
+      "title": "Монгол Улсын Үндсэн хууль",
+      "shortName": "Үндсэн хууль"
+    },
+    {
+      "slug": "toriin-albany-tukhai",
+      "order": 2,
+      "category": "civil_service",
+      "sourceUrl": "https://www.legalinfo.mn/mn/detail/13025",
+      "sourceLawId": "13025",
+      "requestedLabel": "Төрийн тусгай албан хаагчтай холбоотой эрх зүйн зохицуулалт",
+      "expectedOfficialName": "ТӨРИЙН АЛБАНЫ ТУХАЙ",
+      "title": "Төрийн албаны тухай хууль",
+      "shortName": "Төрийн албаны хууль",
+      "labelMismatchNote": "Даалгаварт \"Төрийн тусгай албан хаагчтай холбоотой эрх зүйн зохицуулалт\" гэж өгөгдсөн боловч уг холбоос нь \"Төрийн албаны тухай\" хууль (2017 оны шинэчилсэн найруулга) байна. Төрийн тусгай албыг энэ хуулийн 6.1.3, 11 дүгээр зүйл зэрэгт зохицуулдаг."
+    },
+    {
+      "slug": "toriin-alban-khaagchiin-yos-zuin-tukhai",
+      "order": 3,
+      "category": "ethics",
+      "sourceUrl": "https://legalinfo.mn/mn/detail?lawId=16759635984401",
+      "sourceLawId": "16759635984401",
+      "requestedLabel": "Төрийн албаны тухай хууль болон холбогдох зохицуулалт",
+      "expectedOfficialName": "ТӨРИЙН АЛБАН ХААГЧИЙН ЁС ЗҮЙН ТУХАЙ",
+      "title": "Төрийн албан хаагчийн ёс зүйн тухай хууль",
+      "shortName": "Ёс зүйн хууль",
+      "labelMismatchNote": "Даалгаварт \"Төрийн албаны тухай хууль\" гэж өгөгдсөн боловч уг холбоос нь \"Төрийн албан хаагчийн ёс зүйн тухай\" хууль (2023 он) байна. Төрийн албаны тухай хуулийг legalinfo.mn/mn/detail/13025 холбоосоор тусад нь оруулсан."
+    },
+    {
+      "slug": "tagnuulyn-baiguullagyn-tukhai",
+      "order": 4,
+      "category": "intelligence",
+      "sourceUrl": "https://legalinfo.mn/mn/detail?lawId=468",
+      "sourceLawId": "468",
+      "requestedLabel": "Тагнуулын байгууллагын тухай хууль",
+      "expectedOfficialName": "ТАГНУУЛЫН БАЙГУУЛЛАГЫН ТУХАЙ",
+      "title": "Тагнуулын байгууллагын тухай хууль",
+      "shortName": "Тагнуулын хууль"
+    },
+    {
+      "slug": "guitsetgekh-ajlyn-tukhai",
+      "order": 5,
+      "category": "operative",
+      "sourceUrl": "https://legalinfo.mn/mn/detail/229",
+      "sourceLawId": "229",
+      "requestedLabel": "Гүйцэтгэх ажлын тухай хууль",
+      "expectedOfficialName": "ГҮЙЦЭТГЭХ АЖЛЫН ТУХАЙ",
+      "title": "Гүйцэтгэх ажлын тухай хууль",
+      "shortName": "Гүйцэтгэх ажлын хууль"
+    },
+    {
+      "slug": "toriin-bolon-albany-nuutsyn-tukhai",
+      "order": 6,
+      "category": "secrets",
+      "sourceUrl": "https://legalinfo.mn/mn/detail?lawId=12408",
+      "sourceLawId": "12408",
+      "requestedLabel": "Төрийн болон албаны нууцын тухай хууль",
+      "expectedOfficialName": "ТӨРИЙН БОЛОН АЛБАНЫ НУУЦЫН ТУХАЙ",
+      "title": "Төрийн болон албаны нууцын тухай хууль",
+      "shortName": "Нууцын хууль"
+    }
+  ]
+}

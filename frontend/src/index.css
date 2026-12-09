@@ -1,0 +1,205 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --c-surface: 248 250 252;
+    --c-card: 255 255 255;
+    --c-ink: 17 24 39;
+    --c-ink-muted: 100 116 139;
+    color-scheme: light;
+  }
+  .dark {
+    --c-surface: 11 18 32;
+    --c-card: 19 29 48;
+    --c-ink: 226 232 240;
+    --c-ink-muted: 148 163 184;
+    color-scheme: dark;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+  body {
+    @apply min-h-dvh bg-surface font-sans text-ink;
+    overscroll-behavior-y: none;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-secondary;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Хуулийн уншигч — албан эхийг өөрчлөхгүйгээр хэв маяг өгнө */
+  .reader {
+    @apply font-reader;
+  }
+  .reader-light {
+    @apply bg-white text-ink;
+  }
+  .reader-sepia {
+    background: #f6efdf;
+    color: #3b2f1e;
+  }
+  .reader-dark {
+    background: #0f172a;
+    color: #e2e8f0;
+  }
+  .reader-dark .text-ink-muted {
+    color: #94a3b8;
+  }
+
+  .prose-content p {
+    @apply mb-3;
+  }
+  .prose-content h2,
+  .prose-content h3 {
+    @apply mb-2 mt-4 font-semibold text-primary;
+  }
+  .prose-content ul {
+    @apply mb-3 list-disc pl-5;
+  }
+  .prose-content ol {
+    @apply mb-3 list-decimal pl-5;
+  }
+  .prose-content a {
+    @apply text-secondary underline;
+  }
+
+  mark.hl-yellow {
+    background: #fef08a;
+  }
+  mark.hl-green {
+    background: #bbf7d0;
+  }
+  mark.hl-blue {
+    background: #bfdbfe;
+  }
+  mark.hl-pink {
+    background: #fbcfe8;
+  }
+  mark.hl-search {
+    background: #fde68a;
+    outline: 1px solid #d4af37;
+  }
+  .reader-dark mark {
+    color: #0f172a;
+  }
+}
+
+/*
+ * Бараан загвар: компонентууд дахь хатуу өнгөтэй utility-г нэг дор дарна.
+ * Layer-ээс гадна, utilities-ийн дараа байх ёстой (.dark угтвар өндөр specificity өгнө).
+ */
+.dark .bg-white,
+.dark .hover\:bg-white:hover,
+.dark .focus\:bg-white:focus,
+.dark .reader-light {
+  background-color: rgb(var(--c-card));
+}
+.dark .reader-light {
+  color: rgb(var(--c-ink));
+}
+.dark .bg-white\/95 {
+  background-color: rgb(var(--c-card) / 0.95);
+}
+.dark .bg-slate-50,
+.dark .hover\:bg-slate-50:hover {
+  background-color: #1a2740;
+}
+.dark .bg-slate-100,
+.dark .hover\:bg-slate-100:hover {
+  background-color: #22314d;
+}
+.dark .bg-slate-200 {
+  background-color: #2b3b5a;
+}
+.dark .border-slate-200,
+.dark .border-primary-100 {
+  border-color: #26354f;
+}
+.dark .border-slate-300 {
+  border-color: #33456a;
+}
+.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #22314d;
+}
+.dark .text-slate-400 {
+  color: #7d8ca3;
+}
+.dark .text-slate-700 {
+  color: #cbd5e1;
+}
+
+.dark .text-primary {
+  color: #a9c1e8;
+}
+.dark .text-secondary,
+.dark .hover\:text-secondary:hover {
+  color: #60a5fa;
+}
+.dark .text-secondary-700 {
+  color: #93c5fd;
+}
+.dark .text-accent,
+.dark .text-accent-700 {
+  color: #e6c65c;
+}
+.dark .text-success {
+  color: #4ade80;
+}
+.dark .text-danger {
+  color: #f87171;
+}
+.dark .text-amber-800 {
+  color: #fcd34d;
+}
+
+.dark .bg-primary-50 {
+  background-color: rgb(96 140 210 / 0.16);
+}
+.dark .bg-secondary-50 {
+  background-color: rgb(37 99 235 / 0.18);
+}
+.dark .bg-accent-50 {
+  background-color: rgb(212 175 55 / 0.16);
+}
+.dark .bg-success-50 {
+  background-color: rgb(22 163 74 / 0.16);
+}
+.dark .bg-danger-50 {
+  background-color: rgb(220 38 38 / 0.16);
+}
+.dark .bg-amber-50 {
+  background-color: rgb(245 158 11 / 0.16);
+}
+.dark .border-red-100,
+.dark .border-red-200 {
+  border-color: rgb(248 113 113 / 0.35);
+}
+.dark .border-green-200,
+.dark .border-green-300 {
+  border-color: rgb(74 222 128 / 0.35);
+}
+.dark .bg-primary {
+  background-color: #1c3b66;
+}
+.dark .shadow-card {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+}

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+build/
+coverage/
+.env
+.env.local
+*.log
+.DS_Store
+.vite/
+frontend/dev-dist/
+frontend/test-results/
+frontend/playwright-report/
+backend/uploads/
+data/sources/raw/
+data/tts-ref/
