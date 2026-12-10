@@ -8,6 +8,7 @@ import {
   Home,
   Landmark,
   ListChecks,
+  Monitor,
   NotebookPen,
   RotateCcw,
   Search,
@@ -29,7 +30,7 @@ export interface NavItem {
 
 export const BOTTOM_NAV: NavItem[] = [
   { to: '/', label: 'Нүүр', icon: Home, match: ['/', '/dashboard'] },
-  { to: '/laws', label: 'Судлах', icon: BookOpen, match: ['/laws', '/history', '/timeline', '/glossary', '/search'] },
+  { to: '/laws', label: 'Судлах', icon: BookOpen, match: ['/laws', '/history', '/timeline', '/glossary', '/search', '/it'] },
   { to: '/games', label: 'Тоглоом', icon: Gamepad2, match: ['/games'] },
   { to: '/exams', label: 'Шалгалт', icon: ClipboardCheck, match: ['/exams'] },
   { to: '/profile', label: 'Профайл', icon: User, match: ['/profile', '/settings', '/progress', '/bookmarks', '/notes', '/review', '/admin'] }
@@ -48,6 +49,7 @@ export const SIDEBAR_GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       { to: '/laws', label: 'Хууль', icon: Landmark, match: ['/laws'] },
       { to: '/history', label: 'Түүх', icon: History, match: ['/history'] },
+      { to: '/it', label: 'Мэдээллийн технологи', icon: Monitor, match: ['/it'] },
       { to: '/timeline', label: 'Он цагийн хэлхээс', icon: ListChecks, match: ['/timeline'] },
       { to: '/glossary', label: 'Нэр томьёо', icon: BookOpen, match: ['/glossary'] }
     ]

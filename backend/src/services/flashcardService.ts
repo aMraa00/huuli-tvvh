@@ -22,7 +22,7 @@ function visibleFilter(userId: string | undefined, q: Pick<DeckQuery, 'category'
       ...(userId ? [{ createdFromUserId: new Types.ObjectId(userId) }] : [])
     ]
   };
-  if (q.category && ['law', 'history', 'intelligence_history'].includes(q.category)) base.category = q.category;
+  if (q.category && ['law', 'history', 'intelligence_history', 'it'].includes(q.category)) base.category = q.category;
   if (q.topicId && Types.ObjectId.isValid(q.topicId)) base.topicId = new Types.ObjectId(q.topicId);
   return base;
 }
@@ -32,7 +32,8 @@ const CARD_FIELDS = 'category topicType topicId topicLabel front back explanatio
 export async function getDeck(userId: string | undefined, q: DeckQuery) {
   const filter = visibleFilter(userId, q);
   if (!userId) {
-    const cards = await Flashcard.aggregate([{ $match: filter }, { $sample: { size: q.limit } }, { $project: { searchText: 0 } }]);
+    const match = q.category ? filter : { ...filter, category: { $ne: 'it' } };
+    const cards = await Flashcard.aggregate([{ $match: match }, { $sample: { size: q.limit } }, { $project: { searchText: 0 } }]);
     return { cards: cards.map((c) => ({ ...c, progress: null })), dueCount: 0, newCount: cards.length };
   }
   const now = new Date();
@@ -42,13 +43,16 @@ export async function getDeck(userId: string | undefined, q: DeckQuery) {
     const pm = new Map(progress.map((p) => [String(p.flashcardId), p]));
     return { cards: cards.map((c) => ({ ...c, progress: pm.get(String(c._id)) ?? null })), dueCount: 0, newCount: 0 };
   }
-  const cardIds = (await Flashcard.find(filter).select('_id').lean()).map((c) => c._id);
+  const allCards = await Flashcard.find(filter).select('_id category').lean();
+  const cardIds = allCards.map((c) => c._id);
+  // Ангилал сонгоогүй үед шинэ картад IT модулийг холихгүй (эхэлсэн IT картын давталт хэвээр).
+  const itIds = q.category ? new Set<string>() : new Set(allCards.filter((c) => c.category === 'it').map((c) => String(c._id)));
   const dueProgress = await UserFlashcardProgress.find({ userId, flashcardId: { $in: cardIds }, nextReviewAt: { $lte: now } })
     .sort({ nextReviewAt: 1 })
     .lean();
   const seenIds = await UserFlashcardProgress.find({ userId, flashcardId: { $in: cardIds } }).distinct('flashcardId');
   const seen = new Set(seenIds.map(String));
-  const newIds = cardIds.filter((id) => !seen.has(String(id)));
+  const newIds = cardIds.filter((id) => !seen.has(String(id)) && !itIds.has(String(id)));
 
   let pickIds: Types.ObjectId[] = [];
   if (q.mode === 'due') {

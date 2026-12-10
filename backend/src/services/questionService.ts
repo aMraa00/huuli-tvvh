@@ -14,12 +14,14 @@ export interface SelectionCriteria {
   topicIds?: string[];
   difficulty?: string;
   questionTypes?: string[];
+  skills?: string[];
   excludeIds?: Types.ObjectId[];
   includeIds?: Types.ObjectId[];
 }
 
 export function buildMatch(c: SelectionCriteria) {
   const extra: Record<string, unknown> = {};
+  if (c.skills?.length) extra.skill = { $in: c.skills };
   if (c.categories?.length) extra.category = { $in: c.categories };
   if (c.topicIds?.length) extra.topicId = { $in: c.topicIds.map((id) => new Types.ObjectId(id)) };
   if (c.difficulty && c.difficulty !== 'mixed') extra.difficulty = c.difficulty;
@@ -67,6 +69,9 @@ type AnyQuestion = {
   topicId?: unknown;
   topicLabel?: string | null;
   difficulty?: string | null;
+  provenance?: string | null;
+  skill?: string | null;
+  media?: { table?: string[][] | null; icon?: string | null } | null;
 };
 
 /** Шалгалтын агшин зургийг (snapshot) үүсгэнэ: сонголтын дарааллыг нэг удаа холиод хадгална. */
@@ -93,7 +98,10 @@ export function toSnapshot(q: AnyQuestion, shuffleOptions: boolean) {
     category: q.category,
     topicId: q.topicId,
     topicLabel: q.topicLabel ?? '',
-    difficulty: q.difficulty ?? 'medium'
+    difficulty: q.difficulty ?? 'medium',
+    provenance: q.provenance ?? undefined,
+    skill: q.skill ?? undefined,
+    media: q.media?.table?.length || q.media?.icon ? { table: q.media.table ?? [], icon: q.media.icon ?? undefined } : undefined
   };
 }
 
@@ -125,6 +133,9 @@ export function presentSnapshot(s: Snapshot | Record<string, unknown>, index: nu
     options: (snap.options ?? []).map((o) => (opts.reveal ? { id: o.id, text: o.text, meta: o.meta } : { id: o.id, text: o.text })),
     blankContext: snap.blankContext
   };
+  if (snap.provenance) base.provenance = snap.provenance;
+  if (snap.skill) base.skill = snap.skill;
+  if (snap.media && (snap.media.table?.length || snap.media.icon)) base.media = snap.media;
   if (snap.questionType === 'matching') {
     const byId = new Map((snap.pairs ?? []).map((p) => [p.id, p]));
     base.left = (snap.pairs ?? []).map((p) => ({ id: p.id, text: p.left }));

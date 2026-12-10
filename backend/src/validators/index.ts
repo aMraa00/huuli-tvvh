@@ -45,11 +45,15 @@ export const changePasswordSchema = z.object({
   newPassword: registerSchema.shape.password
 });
 
+const CATEGORY = z.enum(['law', 'history', 'intelligence_history', 'it']);
+const SKILL = z.string().regex(/^[a-z_]{2,30}$/);
+
 export const examStartSchema = z.object({
   templateId: objectId.optional(),
   title: z.string().max(200).optional(),
-  examType: z.enum(['law', 'history', 'intelligence_history', 'mixed', 'benchmark', 'daily', 'mistakes']).optional(),
-  categories: z.array(z.enum(['law', 'history', 'intelligence_history'])).max(3).optional(),
+  examType: z.enum(['law', 'history', 'intelligence_history', 'it', 'mixed', 'benchmark', 'daily', 'mistakes', 'adaptive']).optional(),
+  categories: z.array(CATEGORY).max(4).optional(),
+  skills: z.array(SKILL).max(20).optional(),
   topicIds: z.array(objectId).max(50).optional(),
   questionCount: z.number().int().min(1).max(200).default(20),
   duration: z.number().int().min(0).max(300).default(0),
@@ -64,7 +68,8 @@ export const examStartSchema = z.object({
 
 export const availabilitySchema = z.object({
   examType: z.string().optional(),
-  categories: csv(z.enum(['law', 'history', 'intelligence_history'])).optional(),
+  categories: csv(CATEGORY).optional(),
+  skills: csv(SKILL).optional(),
   topicIds: csv(objectId).optional(),
   difficulty: z.enum(['easy', 'medium', 'hard', 'mixed']).optional(),
   questionTypes: csv(z.string()).optional()
@@ -74,8 +79,9 @@ const answerValue = z.union([z.string().max(2000), z.boolean(), z.array(z.string
 export const answerSchema = z.object({ value: answerValue });
 
 export const gameStartSchema = z.object({
-  gameType: z.enum(['matching', 'timeline', 'fill_blank']),
-  category: z.enum(['law', 'history', 'intelligence_history', 'mixed']).default('mixed'),
+  gameType: z.enum(['matching', 'timeline', 'fill_blank', 'quiz']),
+  category: z.enum(['law', 'history', 'intelligence_history', 'it', 'mixed']).default('mixed'),
+  skills: z.array(SKILL).max(20).optional(),
   topicId: objectId.optional(),
   difficulty: z.enum(['easy', 'medium', 'hard']).default('medium'),
   count: z.number().int().min(1).max(30).optional(),
@@ -92,8 +98,8 @@ export const gameFinishSchema = z.object({ durationSec: z.number().int().min(0).
 
 export const gameSyncSchema = z.object({
   clientId: z.string().min(8).max(64),
-  gameType: z.enum(['matching', 'timeline', 'fill_blank']),
-  category: z.enum(['law', 'history', 'intelligence_history', 'mixed']).default('mixed'),
+  gameType: z.enum(['matching', 'timeline', 'fill_blank', 'quiz']),
+  category: z.enum(['law', 'history', 'intelligence_history', 'it', 'mixed']).default('mixed'),
   difficulty: z.enum(['easy', 'medium', 'hard']).default('medium'),
   durationSec: z.number().int().min(0).max(36000).default(0),
   playedAt: z.coerce.date().optional(),
@@ -116,7 +122,7 @@ export const personalCardSchema = z.object({
 });
 
 export const readingProgressSchema = z.object({
-  contentType: z.enum(['law', 'history']),
+  contentType: z.enum(['law', 'history', 'it']),
   contentId: objectId,
   lastPosition: z.object({ articleId: z.string().max(40).optional(), scrollRatio: z.number().min(0).max(1).optional(), label: z.string().max(200).optional() }).optional(),
   completedItem: z.string().max(40).optional(),
@@ -124,7 +130,7 @@ export const readingProgressSchema = z.object({
 });
 
 export const bookmarkSchema = z.object({
-  contentType: z.enum(['law', 'article', 'history_topic', 'history_event', 'glossary']),
+  contentType: z.enum(['law', 'article', 'history_topic', 'history_event', 'glossary', 'it_chapter']),
   contentId: objectId,
   articleId: objectId.nullable().optional(),
   title: z.string().max(300).default(''),
@@ -133,7 +139,7 @@ export const bookmarkSchema = z.object({
 });
 
 export const noteSchema = z.object({
-  contentType: z.enum(['law', 'history_topic', 'history_event']).default('law'),
+  contentType: z.enum(['law', 'history_topic', 'history_event', 'it_chapter']).default('law'),
   contentId: objectId,
   articleId: objectId.nullable().optional(),
   title: z.string().max(300).default(''),
@@ -161,7 +167,7 @@ export const searchSchema = z.object({
   q: z.string().trim().min(1).max(200),
   type: z.enum(['all', 'law', 'article', 'history', 'glossary', 'question']).default('all'),
   lawId: objectId.optional(),
-  category: z.enum(['law', 'history', 'intelligence_history']).optional(),
+  category: CATEGORY.optional(),
   year: z.coerce.number().int().min(1000).max(3000).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20)

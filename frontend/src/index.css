@@ -82,6 +82,34 @@
     @apply text-secondary underline;
   }
 
+  .prose-doc p {
+    @apply mb-2;
+  }
+  .prose-doc h1 {
+    @apply mb-3 text-2xl font-bold text-primary;
+  }
+  .prose-doc h2 {
+    @apply mb-2 mt-3 text-xl font-semibold text-primary;
+  }
+  .prose-doc h3 {
+    @apply mb-2 mt-3 text-lg font-semibold;
+  }
+  .prose-doc ul {
+    @apply mb-2 list-disc pl-6;
+  }
+  .prose-doc ol {
+    @apply mb-2 list-decimal pl-6;
+  }
+  .prose-doc blockquote {
+    @apply mb-2 border-l-4 border-slate-300 pl-3 italic text-ink-muted;
+  }
+  .prose-doc hr {
+    @apply my-4 border-slate-300;
+  }
+  .prose-doc code {
+    @apply rounded bg-slate-100 px-1 font-mono text-sm;
+  }
+
   mark.hl-yellow {
     background: #fef08a;
   }
@@ -100,6 +128,25 @@
   }
   .reader-dark mark {
     color: #0f172a;
+  }
+}
+
+@keyframes fadein {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pushin {
+  from {
+    opacity: 0;
+    transform: translateX(30%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 

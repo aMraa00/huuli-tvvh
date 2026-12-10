@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BookOpenCheck, Timer } from 'lucide-react';
-import { Button, Card, Input, PageHeader, Select } from '@/components/ui';
+import { Button, Card, Input, PageHeader, Segmented, Select } from '@/components/ui';
 import { useDocumentTitle, useToast } from '@/hooks';
-import { useExamAvailabilityQuery, useExamTemplatesQuery, useStartExamMutation } from '@/store/api';
+import { useExamAvailabilityQuery, useExamTemplatesQuery, useItChaptersQuery, useStartExamMutation } from '@/store/api';
 import { errorMessage } from '@/store/baseQuery';
 import { cx } from '@/lib/format';
 
@@ -12,19 +12,43 @@ const MODES = [
   { value: 'practice' as const, label: 'Дадлага', hint: 'Хариулмагц зөв эсэх, тайлбар гарна', icon: BookOpenCheck }
 ];
 
+const CORE_CATEGORIES = ['law', 'history', 'intelligence_history'];
+const IT_COUNTS = [15, 20, 30, 50, 100];
+
 export default function ExamSetupPage() {
   useDocumentTitle('Шалгалт тохируулах');
   const [params] = useSearchParams();
   const nav = useNavigate();
   const toast = useToast();
   const templates = useExamTemplatesQuery();
+  const [subject, setSubject] = useState<'core' | 'it'>(params.get('category') === 'it' ? 'it' : 'core');
+  const itChapters = useItChaptersQuery(undefined, { skip: subject !== 'it' });
   const [templateId, setTemplateId] = useState(params.get('template') ?? '');
   const [mode, setMode] = useState<'practice' | 'exam'>('exam');
   const [questionCount, setQuestionCount] = useState(20);
   const [duration, setDuration] = useState(30);
+  const [difficulty, setDifficulty] = useState('mixed');
+  const [chapterIds, setChapterIds] = useState<string[]>([]);
   const [start, { isLoading }] = useStartExamMutation();
 
-  const selected = templates.data?.items.find((t) => t._id === templateId);
+  // ?templateSlug=it-ch-excel гэх мэтээр бүлгийн хуудаснаас шууд нээх
+  const slugParam = params.get('templateSlug');
+  const idParam = params.get('template');
+  useEffect(() => {
+    if ((!slugParam && !idParam) || !templates.data) return;
+    const t = templates.data.items.find((x) => (slugParam ? x.slug === slugParam : x._id === idParam));
+    if (t) {
+      setTemplateId(t._id);
+      setSubject(t.categories.includes('it') ? 'it' : 'core');
+    }
+  }, [slugParam, idParam, templates.data]);
+
+  const visibleTemplates = useMemo(
+    () => (templates.data?.items ?? []).filter((t) => (subject === 'it' ? t.categories.includes('it') : !t.categories.includes('it'))),
+    [templates.data, subject]
+  );
+  const selected = visibleTemplates.find((t) => t._id === templateId);
+
   useEffect(() => {
     if (selected) {
       setQuestionCount(selected.questionCount);
@@ -33,18 +57,35 @@ export default function ExamSetupPage() {
     }
   }, [selected]);
 
+  useEffect(() => {
+    if (subject === 'it' && !IT_COUNTS.includes(questionCount)) setQuestionCount(20);
+  }, [subject, questionCount]);
+
+  const customCategories = subject === 'it' ? ['it'] : CORE_CATEGORIES;
   const availability = useExamAvailabilityQuery(
     selected
       ? { examType: selected.examType, categories: selected.categories.join(','), topicIds: selected.topicIds.join(',') }
-      : { categories: 'law,history,intelligence_history' },
-    { skip: false }
+      : {
+          categories: customCategories.join(','),
+          ...(subject === 'it' && chapterIds.length ? { topicIds: chapterIds.join(',') } : {}),
+          ...(difficulty !== 'mixed' ? { difficulty } : {})
+        }
   );
 
   const onStart = async () => {
     try {
       const body = selected
         ? { templateId: selected._id, mode }
-        : { mode, questionCount, duration, examType: 'mixed' as const, categories: ['law', 'history', 'intelligence_history'] as string[] };
+        : {
+            mode,
+            questionCount,
+            duration,
+            examType: subject === 'it' ? ('it' as const) : ('mixed' as const),
+            title: subject === 'it' ? `МТ холимог шалгалт · ${questionCount} асуулт` : undefined,
+            categories: customCategories,
+            ...(subject === 'it' && chapterIds.length ? { topicIds: chapterIds } : {}),
+            ...(difficulty !== 'mixed' ? { difficulty } : {})
+          };
       const res = await start(body).unwrap();
       if (res.shortages?.length) {
         toast('info', `Зарим ангилалд дутуу: ${res.shortages.map((s) => `${s.label} ${s.available}/${s.requested}`).join(', ')}`);
@@ -55,18 +96,36 @@ export default function ExamSetupPage() {
     }
   };
 
+  const toggleChapter = (cid: string) => setChapterIds((cur) => (cur.includes(cid) ? cur.filter((x) => x !== cid) : [...cur, cid]));
+
   return (
     <div className="mx-auto max-w-lg space-y-4">
       <PageHeader title="Шалгалт тохируулах" subtitle="Дадлага горимд хариу шууд харагдана. Шалгалтын горимд — зөвхөн дууссаны дараа." />
       <Card className="space-y-4">
+        <Segmented
+          label="Хичээл"
+          value={subject}
+          onChange={(v) => {
+            setSubject(v);
+            setTemplateId('');
+          }}
+          options={[
+            { value: 'core', label: 'Хууль, түүх' },
+            { value: 'it', label: 'Мэдээллийн технологи' }
+          ]}
+        />
         <Select label="Загвар" value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
           <option value="">Захиалгат</option>
-          {(templates.data?.items ?? []).map((t) => (
+          {visibleTemplates.map((t) => (
             <option key={t._id} value={t._id}>
               {t.title}
             </option>
           ))}
         </Select>
+        {selected?.description && <p className="-mt-2 text-xs leading-relaxed text-ink-muted">{selected.description}</p>}
+        {selected && !selected.isOfficialStandard && selected.categories.includes('it') && (
+          <p className="-mt-2 rounded-xl bg-accent-50 p-2 text-xs text-ink">Энэ нь сургалтын дадлагын бүтэц бөгөөд албан ёсны шалгалтын бүтэц гэж баталгаажаагүй.</p>
+        )}
         <fieldset>
           <legend className="mb-2 text-sm font-medium">Горим</legend>
           <div className="grid grid-cols-2 gap-2">
@@ -95,8 +154,42 @@ export default function ExamSetupPage() {
         </fieldset>
         {!selected && (
           <>
-            <Input label="Асуултын тоо" type="number" min={1} max={200} value={questionCount} onChange={(e) => setQuestionCount(Number(e.target.value) || 1)} />
+            {subject === 'it' ? (
+              <div>
+                <p className="mb-2 text-sm font-medium">Асуултын тоо</p>
+                <Segmented label="Асуултын тоо" value={questionCount} onChange={setQuestionCount} options={IT_COUNTS.map((n) => ({ value: n, label: String(n) }))} />
+              </div>
+            ) : (
+              <Input label="Асуултын тоо" type="number" min={1} max={200} value={questionCount} onChange={(e) => setQuestionCount(Number(e.target.value) || 1)} />
+            )}
             <Input label="Хугацаа (мин, 0=хязгааргүй)" type="number" min={0} max={300} value={duration} onChange={(e) => setDuration(Number(e.target.value) || 0)} />
+            <Select label="Хүндийн түвшин" value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
+              <option value="mixed">Холимог</option>
+              <option value="easy">Хялбар</option>
+              <option value="medium">Дунд</option>
+              <option value="hard">Хүнд</option>
+            </Select>
+            {subject === 'it' && (
+              <fieldset>
+                <legend className="mb-2 text-sm font-medium">Бүлэг (сонгоогүй бол бүх бүлэг)</legend>
+                <div className="flex max-h-56 flex-wrap gap-1.5 overflow-y-auto">
+                  {(itChapters.data?.items ?? []).map((c) => {
+                    const on = chapterIds.includes(c._id);
+                    return (
+                      <button
+                        key={c._id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => toggleChapter(c._id)}
+                        className={cx('rounded-full border px-3 py-1.5 text-xs font-medium transition', on ? 'border-secondary bg-secondary text-white' : 'border-slate-300 bg-white text-ink')}
+                      >
+                        {c.number}. {c.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
           </>
         )}
         <p className="text-sm text-ink-muted">

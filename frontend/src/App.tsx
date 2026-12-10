@@ -35,6 +35,19 @@ const ProgressPage = lazy(() => import('./pages/user/ProgressPage'));
 const ProfilePage = lazy(() => import('./pages/user/ProfilePage'));
 const SettingsPage = lazy(() => import('./pages/user/SettingsPage'));
 const AdminPage = lazy(() => import('./pages/admin/AdminPage'));
+const ItHubPage = lazy(() => import('./pages/it/ItHubPage'));
+const ItChapterPage = lazy(() => import('./pages/it/ItChapterPage'));
+const ItQuizGamePage = lazy(() => import('./pages/games/ItQuizGamePage'));
+const ItShortcutsPage = lazy(() => import('./pages/it/ItReferencePages').then((m) => ({ default: m.ItShortcutsPage })));
+const ItExcelPage = lazy(() => import('./pages/it/ItReferencePages').then((m) => ({ default: m.ItExcelPage })));
+const ItExtensionsPage = lazy(() => import('./pages/it/ItReferencePages').then((m) => ({ default: m.ItExtensionsPage })));
+const ItGlossaryPage = lazy(() => import('./pages/it/ItReferencePages').then((m) => ({ default: m.ItGlossaryPage })));
+const ExcelLabPage = lazy(() => import('./pages/it/labs/ExcelLabPage').then((m) => ({ default: m.ExcelLabPage })));
+const WordLabPage = lazy(() => import('./pages/it/labs/WordLabPage').then((m) => ({ default: m.WordLabPage })));
+const ExplorerLabPage = lazy(() => import('./pages/it/labs/ExplorerLabPage').then((m) => ({ default: m.ExplorerLabPage })));
+const PowerPointLabPage = lazy(() => import('./pages/it/labs/PowerPointLabPage').then((m) => ({ default: m.PowerPointLabPage })));
+const EmailLabPage = lazy(() => import('./pages/it/labs/EmailLabPage').then((m) => ({ default: m.EmailLabPage })));
+const TypingLabPage = lazy(() => import('./pages/it/labs/TypingLabPage').then((m) => ({ default: m.TypingLabPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 function RequireAuth({ children, admin }: { children: ReactNode; admin?: boolean }) {
@@ -80,6 +93,20 @@ export default function App() {
             <Route path="/games/matching" element={<MatchingPage />} />
             <Route path="/games/timeline" element={<TimelineGamePage />} />
             <Route path="/games/fill-blank" element={<FillBlankPage />} />
+            <Route path="/games/it-quiz" element={<ItQuizGamePage />} />
+
+            <Route path="/it" element={<ItHubPage />} />
+            <Route path="/it/reference/shortcuts" element={<ItShortcutsPage />} />
+            <Route path="/it/reference/excel" element={<ItExcelPage />} />
+            <Route path="/it/reference/extensions" element={<ItExtensionsPage />} />
+            <Route path="/it/glossary" element={<ItGlossaryPage />} />
+            <Route path="/it/labs/excel" element={<ExcelLabPage />} />
+            <Route path="/it/labs/word" element={<WordLabPage />} />
+            <Route path="/it/labs/explorer" element={<ExplorerLabPage />} />
+            <Route path="/it/labs/powerpoint" element={<PowerPointLabPage />} />
+            <Route path="/it/labs/email" element={<EmailLabPage />} />
+            <Route path="/it/labs/typing" element={<TypingLabPage />} />
+            <Route path="/it/:slug" element={<ItChapterPage />} />
 
             <Route path="/exams" element={<ExamsPage />} />
             <Route path="/exams/setup" element={<ExamSetupPage />} />

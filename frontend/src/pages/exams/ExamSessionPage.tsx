@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { CheckCircle2, ChevronLeft, ChevronRight, Clock, LayoutGrid, Loader2, LogOut, Send } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, ChevronRight, Clock, Eraser, Flag, LayoutGrid, Loader2, LogOut, Send } from 'lucide-react';
 import { Button, ErrorState, IconButton, ListSkeleton, Modal } from '@/components/ui';
 import { QuestionView } from '@/components/exam/QuestionView';
 import { useDocumentTitle, useToast } from '@/hooks';
@@ -10,6 +10,16 @@ import { formatDuration, cx } from '@/lib/format';
 import type { AnswerValue, ExamQuestion } from '@/types';
 
 const posKey = (id: string) => `sa_exam_pos:${id}`;
+const flagKey = (id: string) => `sa_exam_flags:${id}`;
+
+function readFlags(id: string): Set<number> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(flagKey(id)) ?? '[]');
+    return new Set(Array.isArray(raw) ? raw.filter((n): n is number => Number.isInteger(n)) : []);
+  } catch {
+    return new Set();
+  }
+}
 
 function isAnswered(q: ExamQuestion) {
   const a = q.answer;
@@ -40,7 +50,22 @@ export default function ExamSessionPage() {
   const [confirm, setConfirm] = useState(false);
   const [remaining, setRemaining] = useState<number | null>(null);
   const [saving, setSaving] = useState(0);
+  const [flags, setFlags] = useState<Set<number>>(() => readFlags(id));
+  const [clearNonce, setClearNonce] = useState(0);
   const warned = useRef(false);
+
+  const toggleFlag = (n: number) =>
+    setFlags((cur) => {
+      const next = new Set(cur);
+      if (next.has(n)) next.delete(n);
+      else next.add(n);
+      try {
+        localStorage.setItem(flagKey(id), JSON.stringify([...next]));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
   useDocumentTitle(data?.title ?? 'Шалгалт');
 
   // Зогссон байрлалаас, эсвэл эхний хариулаагүй асуултаас үргэлжлүүлнэ
@@ -88,6 +113,7 @@ export default function ExamSessionPage() {
       .then(() => {
         try {
           localStorage.removeItem(posKey(id));
+          localStorage.removeItem(flagKey(id));
         } catch {
           /* ignore */
         }
@@ -106,6 +132,7 @@ export default function ExamSessionPage() {
 
   const answered = useMemo(() => (data?.questions ?? []).map(isAnswered), [data]);
   const unanswered = answered.filter((x) => !x).length;
+  const flaggedList = [...flags].filter((n) => n < (data?.questionCount ?? 0)).sort((a, b) => a - b);
   const total = data?.questionCount ?? 0;
   const i = index ?? 0;
   const q = data?.questions[i];
@@ -120,8 +147,8 @@ export default function ExamSessionPage() {
       setSaving((n) => n + 1);
       try {
         await saveAnswer({ id: data.id, index: at, value }).unwrap();
-        // Шалгалтын горимд нэг сонголттой асуултыг сонгомогц дараагийнх руу шилжинэ
-        if (data.mode === 'exam' && (q.questionType === 'single_choice' || q.questionType === 'true_false') && at < total - 1) {
+        // Шалгалтын горимд нэг сонголттой асуултыг сонгомогц дараагийнх руу шилжинэ (дараа шалгах тэмдэгтэй бол үлдэнэ)
+        if (value !== null && data.mode === 'exam' && (q.questionType === 'single_choice' || q.questionType === 'true_false') && at < total - 1 && !flags.has(at)) {
           setTimeout(() => setIndex((cur) => (cur === at ? at + 1 : cur)), 280);
         }
       } catch (e) {
@@ -130,8 +157,13 @@ export default function ExamSessionPage() {
         setSaving((n) => n - 1);
       }
     },
-    [data, q, i, total, saveAnswer, toast]
+    [data, q, i, total, saveAnswer, toast, flags]
   );
+
+  const clearAnswer = async () => {
+    await save(null);
+    setClearNonce((n) => n + 1);
+  };
 
   // Гарын товч: ←/→ шилжих (бичих талбарт биш үед)
   useEffect(() => {
@@ -224,10 +256,31 @@ export default function ExamSessionPage() {
             Асуулт <span className="text-2xl font-bold text-primary">{i + 1}</span>
             <span className="text-ink-muted">/{total}</span>
           </p>
-          {answered[i] && data.mode === 'exam' && <span className="text-xs font-medium text-success">✓ Хариулсан</span>}
+          <div className="flex items-center gap-1.5">
+            {answered[i] && data.mode === 'exam' && <span className="text-xs font-medium text-success">✓ Хариулсан</span>}
+            <button
+              type="button"
+              onClick={() => toggleFlag(i)}
+              aria-pressed={flags.has(i)}
+              className={cx(
+                'inline-flex min-h-[36px] items-center gap-1 rounded-full border px-3 text-xs font-semibold transition',
+                flags.has(i) ? 'border-accent bg-accent text-primary-900' : 'border-slate-300 bg-white text-ink-muted hover:border-accent'
+              )}
+            >
+              <Flag className="h-3.5 w-3.5" aria-hidden />
+              {flags.has(i) ? 'Тэмдэглэсэн' : 'Дараа шалгах'}
+            </button>
+          </div>
         </div>
         <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-card sm:p-6">
-          <QuestionView key={q.index} q={q} mode={data.mode} onAnswer={(v) => void save(v)} />
+          <QuestionView key={`${q.index}:${clearNonce}`} q={q} mode={data.mode} onAnswer={(v) => void save(v)} />
+          {data.mode === 'exam' && answered[i] && (
+            <div className="mt-4 flex justify-end">
+              <Button variant="ghost" size="sm" icon={<Eraser className="h-4 w-4" />} onClick={() => void clearAnswer()}>
+                Хариулт арилгах
+              </Button>
+            </div>
+          )}
         </div>
         <p className="mt-3 text-center text-xs text-ink-muted sm:hidden">← шударч асуулт солино →</p>
       </section>
@@ -258,20 +311,31 @@ export default function ExamSessionPage() {
       {/* Асуултын самбар */}
       <Modal open={sheet} onClose={() => setSheet(false)} title={`Асуултууд · ${data.answeredCount}/${total} хариулсан`}>
         <div className="mb-3 flex flex-wrap gap-3 text-xs text-ink-muted">
-          <Legend className="bg-secondary text-white" label="Хариулсан" />
-          <Legend className="border-2 border-slate-200 bg-white" label="Хариулаагүй" />
-          <Legend className="ring-2 ring-accent" label="Одоогийн" />
+          <Legend className="bg-slate-200" label={`Хариулаагүй (${unanswered})`} />
+          <Legend className="bg-secondary" label={`Хариулсан (${data.answeredCount})`} />
+          <Legend className="bg-accent" label={`Дараа шалгах (${flaggedList.length})`} />
+          <Legend className="border-2 border-primary bg-white" label="Одоогийн" />
+          {data.mode === 'practice' && (
+            <>
+              <Legend className="bg-success" label="Зөв" />
+              <Legend className="bg-danger" label="Буруу" />
+            </>
+          )}
         </div>
         <div className="grid grid-cols-6 gap-2 sm:grid-cols-8">
           {data.questions.map((x, n) => {
+            const flagged = flags.has(n);
             const tone =
               data.mode === 'practice' && x.isCorrect !== undefined
                 ? x.isCorrect
                   ? 'bg-success text-white'
                   : 'bg-danger text-white'
-                : answered[n]
-                  ? 'bg-secondary text-white'
-                  : 'border-2 border-slate-200 bg-white text-ink';
+                : flagged
+                  ? 'bg-accent text-primary-900'
+                  : answered[n]
+                    ? 'bg-secondary text-white'
+                    : 'bg-slate-200 text-ink';
+            const status = [answered[n] ? 'хариулсан' : 'хариулаагүй', flagged && 'дараа шалгах', n === i && 'одоогийн'].filter(Boolean).join(', ');
             return (
               <button
                 key={n}
@@ -280,15 +344,34 @@ export default function ExamSessionPage() {
                   go(n);
                   setSheet(false);
                 }}
-                className={cx('aspect-square rounded-xl text-sm font-semibold transition active:scale-95', tone, n === i && 'ring-2 ring-accent ring-offset-2')}
-                aria-label={`Асуулт ${n + 1}${answered[n] ? ', хариулсан' : ''}`}
+                className={cx(
+                  'relative aspect-square rounded-xl text-sm font-semibold transition active:scale-95',
+                  tone,
+                  n === i && 'outline outline-[3px] outline-offset-2 outline-primary'
+                )}
+                aria-label={`Асуулт ${n + 1}: ${status}`}
+                aria-current={n === i ? 'step' : undefined}
               >
                 {n + 1}
+                {flagged && answered[n] && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-secondary" aria-hidden />}
               </button>
             );
           })}
         </div>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+          {flaggedList.length > 0 && (
+            <Button
+              variant="outline"
+              className="flex-1"
+              icon={<Flag className="h-4 w-4" />}
+              onClick={() => {
+                go(flaggedList.find((n) => n > i) ?? flaggedList[0]);
+                setSheet(false);
+              }}
+            >
+              Тэмдэглэсэн рүү ({flaggedList.length})
+            </Button>
+          )}
           {unanswered > 0 && (
             <Button
               variant="outline"
@@ -338,7 +421,7 @@ export default function ExamSessionPage() {
           </>
         }
       >
-        <div className="grid grid-cols-2 gap-3 text-center">
+        <div className="grid grid-cols-3 gap-3 text-center">
           <div className="rounded-2xl bg-secondary-50 p-3">
             <p className="text-2xl font-bold text-secondary">{data.answeredCount}</p>
             <p className="text-xs text-ink-muted">Хариулсан</p>
@@ -347,7 +430,16 @@ export default function ExamSessionPage() {
             <p className={cx('text-2xl font-bold', unanswered ? 'text-danger' : 'text-success')}>{unanswered}</p>
             <p className="text-xs text-ink-muted">Хариулаагүй</p>
           </div>
+          <div className="rounded-2xl bg-accent-50 p-3">
+            <p className="text-2xl font-bold text-accent-700">{flaggedList.length}</p>
+            <p className="text-xs text-ink-muted">Дараа шалгах</p>
+          </div>
         </div>
+        {flaggedList.length > 0 && (
+          <p className="mt-3 text-sm text-ink">
+            Тэмдэглэсэн асуулт: {flaggedList.map((n) => n + 1).join(', ')}
+          </p>
+        )}
         <p className="mt-3 text-sm text-ink-muted">Дуусгасны дараа хариултаа засах боломжгүй.</p>
       </Modal>
     </div>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Layers, Link2, ListOrdered, TextCursorInput } from 'lucide-react';
+import { Keyboard, Layers, Link2, ListOrdered, MousePointerClick, Sigma, TextCursorInput } from 'lucide-react';
 import { Card, PageHeader } from '@/components/ui';
 import { useDocumentTitle } from '@/hooks';
 
@@ -10,24 +10,39 @@ const GAMES = [
   { to: '/games/fill-blank', icon: TextCursorInput, title: 'Нөхөх дасгал', desc: 'Албан эхийн нөхөх асуулт' }
 ];
 
+const IT_GAMES = [
+  { to: '/games/it-quiz?kind=shortcut', icon: Keyboard, title: 'Shortcut Master', desc: 'Товчлолыг виртуал гар дээр бүрдүүлэх' },
+  { to: '/games/it-quiz?kind=formula', icon: Sigma, title: 'Formula Challenge', desc: 'Excel томьёо, функц, алдааны код' },
+  { to: '/games/it-quiz?kind=icon', icon: MousePointerClick, title: 'Icon & Menu Quiz', desc: 'Программын дүрс, цэсийг таних' },
+  { to: '/games/matching?category=it', icon: Link2, title: 'IT Match', desc: 'IT нэр томьёо — монгол утга' }
+];
+
 export default function GamesPage() {
   useDocumentTitle('Тоглоом');
   return (
     <div>
       <PageHeader title="Тоглоом" subtitle="Оноог сервер тооцно. Offline үед зөвхөн флаш карт / он дарааллыг синк хийнэ." />
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {GAMES.map((g) => (
-          <li key={g.to}>
-            <Link to={g.to}>
-              <Card className="h-full hover:border-secondary/40">
-                <g.icon className="mb-2 h-6 w-6 text-secondary" aria-hidden />
-                <h2 className="font-semibold text-ink">{g.title}</h2>
-                <p className="mt-1 text-sm text-ink-muted">{g.desc}</p>
-              </Card>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {[
+        { title: 'Хууль, түүх', items: GAMES },
+        { title: 'Мэдээллийн технологи', items: IT_GAMES }
+      ].map((group) => (
+        <section key={group.title} className="mb-6">
+          <h2 className="mb-3 font-semibold text-primary">{group.title}</h2>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {group.items.map((g) => (
+              <li key={g.to}>
+                <Link to={g.to}>
+                  <Card className="h-full hover:border-secondary/40">
+                    <g.icon className="mb-2 h-6 w-6 text-secondary" aria-hidden />
+                    <h3 className="font-semibold text-ink">{g.title}</h3>
+                    <p className="mt-1 text-sm text-ink-muted">{g.desc}</p>
+                  </Card>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

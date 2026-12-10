@@ -1,10 +1,12 @@
 import { Schema, model, InferSchemaType } from 'mongoose';
-import { DIFFICULTIES, QUESTION_TYPES, sourceRefSchema } from './common.js';
+import { CATEGORIES, DIFFICULTIES, QUESTION_TYPES, sourceRefSchema } from './common.js';
+
+export const EXAM_TYPES = ['law', 'history', 'intelligence_history', 'it', 'mixed', 'benchmark', 'daily', 'mistakes', 'adaptive'] as const;
 
 const distributionSchema = new Schema(
   {
     label: { type: String, required: true },
-    category: { type: String, enum: ['law', 'history', 'intelligence_history'] },
+    category: { type: String, enum: CATEGORIES },
     topicIds: [{ type: Schema.Types.ObjectId }],
     count: { type: Number, required: true, min: 1 }
   },
@@ -18,10 +20,13 @@ const examTemplateSchema = new Schema(
     description: { type: String, default: '' },
     examType: {
       type: String,
-      enum: ['law', 'history', 'intelligence_history', 'mixed', 'benchmark', 'daily', 'mistakes'],
+      enum: EXAM_TYPES,
       default: 'mixed'
     },
-    categories: [{ type: String, enum: ['law', 'history', 'intelligence_history'] }],
+    categories: [{ type: String, enum: CATEGORIES }],
+    /** Жишиг шалгалтын бүтэц: current = хүчин төгөлдөр, historical = өмнөх журам, custom = албан бус */
+    structure: { type: String, enum: ['current', 'historical', 'custom'], default: 'custom' },
+    sourceNote: { type: String, default: '' },
     topicIds: [{ type: Schema.Types.ObjectId }],
     questionCount: { type: Number, required: true, min: 1, max: 200 },
     /** минутаар; 0 = хугацаагүй */
@@ -56,7 +61,10 @@ const snapshotSchema = new Schema(
     category: String,
     topicId: Schema.Types.ObjectId,
     topicLabel: String,
-    difficulty: String
+    difficulty: String,
+    provenance: String,
+    skill: String,
+    media: { table: [[String]], icon: String, _id: false }
   },
   { _id: false }
 );

@@ -6,6 +6,7 @@ import {
   GameSession,
   HistoryEvent,
   HistoryTopic,
+  ItChapter,
   Law,
   LawArticle,
   Note,
@@ -24,11 +25,16 @@ const oid = (id: string) => new Types.ObjectId(id);
 // ---------------------------------------------------------------- reading progress
 export async function upsertReadingProgress(
   userId: string,
-  input: { contentType: 'law' | 'history'; contentId: string; lastPosition?: { articleId?: string; scrollRatio?: number; label?: string }; completedItem?: string }
+  input: { contentType: 'law' | 'history' | 'it'; contentId: string; lastPosition?: { articleId?: string; scrollRatio?: number; label?: string }; completedItem?: string }
 ) {
   let total = 0;
   let validItem = false;
-  if (input.contentType === 'law') {
+  if (input.contentType === 'it') {
+    const ch = await ItChapter.findOne({ _id: input.contentId, status: 'published' }).select('sections.key').lean();
+    if (!ch) throw notFound('Бүлэг олдсонгүй');
+    total = ch.sections.length;
+    if (input.completedItem) validItem = ch.sections.some((s) => s.key === input.completedItem);
+  } else if (input.contentType === 'law') {
     const law = await Law.findOne({ _id: input.contentId, status: 'published' }).select('currentVersionId articleCount').lean();
     if (!law) throw notFound('Хууль олдсонгүй');
     total = law.articleCount ?? 0;
@@ -81,6 +87,10 @@ export async function dashboard(userId: string) {
       if (r.contentType === 'law') {
         const law = await Law.findById(r.contentId).select('title slug').lean();
         return law ? { type: 'law', title: law.title, link: `/laws/${law.slug}${r.lastPosition?.articleId ? `?article=${r.lastPosition.articleId}` : ''}`, progress: r.progressPercentage, label: r.lastPosition?.label ?? '' } : null;
+      }
+      if (r.contentType === 'it') {
+        const ch = await ItChapter.findById(r.contentId).select('title slug').lean();
+        return ch ? { type: 'it', title: ch.title, link: `/it/${ch.slug}`, progress: r.progressPercentage, label: r.lastPosition?.label ?? '' } : null;
       }
       const t = await HistoryTopic.findById(r.contentId).select('title slug').lean();
       return t ? { type: 'history', title: t.title, link: `/history/${t.slug}`, progress: r.progressPercentage, label: r.lastPosition?.label ?? '' } : null;

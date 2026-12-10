@@ -4,7 +4,7 @@ import { CATEGORIES, CONTENT_STATUSES, DIFFICULTIES, VERIFICATION_STATUSES, sour
 const flashcardSchema = new Schema(
   {
     category: { type: String, enum: CATEGORIES, required: true, index: true },
-    topicType: { type: String, enum: ['law', 'history_topic'], required: true },
+    topicType: { type: String, enum: ['law', 'history_topic', 'it_chapter'], required: true },
     topicId: { type: Schema.Types.ObjectId, required: true, index: true },
     topicLabel: { type: String, default: '' },
     front: { type: String, required: true },

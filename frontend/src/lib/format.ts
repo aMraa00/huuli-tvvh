@@ -63,7 +63,16 @@ export const CATEGORY_LABEL: Record<string, string> = {
   law: 'Хууль',
   history: 'Түүх',
   intelligence_history: 'Тагнуулын түүх',
+  it: 'Мэдээллийн технологи',
   mixed: 'Холимог'
+};
+
+/** Асуултын гарал — шинээр зохиосон асуултыг бодит шалгалтын асуулт гэж харуулахгүй. */
+export const PROVENANCE_LABEL: Record<string, string> = {
+  official_public_sample: 'Албан ёсны нийтэд нээлттэй жишээ',
+  historical_public_sample: 'Өмнөх жилийн нийтэд нээлттэй жишээ',
+  source_based_practice: 'Эх сурвалжид тулгуурласан дадлага',
+  original_practice: 'Сургалтын дадлагын асуулт'
 };
 
 export const DIFFICULTY_LABEL: Record<string, string> = { easy: 'Хялбар', medium: 'Дунд', hard: 'Хүнд', mixed: 'Холимог' };
@@ -100,7 +109,8 @@ export const GAME_LABEL: Record<string, string> = {
   flashcards: 'Флаш карт',
   matching: 'Хослуулах',
   timeline: 'Он дараалал',
-  fill_blank: 'Нөхөх дасгал'
+  fill_blank: 'Нөхөх дасгал',
+  quiz: 'IT тест тоглоом'
 };
 
 export function pct(n: number | null | undefined): string {

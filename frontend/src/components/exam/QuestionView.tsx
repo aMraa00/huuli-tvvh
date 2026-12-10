@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, CheckCircle2, Lightbulb, X, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui';
-import { QUESTION_TYPE_LABEL, cx } from '@/lib/format';
+import { QuestionMediaView } from '@/components/it/QuestionMediaView';
+import { PROVENANCE_LABEL, QUESTION_TYPE_LABEL, cx } from '@/lib/format';
 import type { AnswerValue, ExamQuestion } from '@/types';
 
 const LETTERS = 'АБВГДЕЖЗИК';
@@ -28,9 +29,16 @@ export function QuestionView({ q, mode, onAnswer }: Props) {
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="rounded-full bg-primary-50 px-2.5 py-1 font-medium text-primary">{QUESTION_TYPE_LABEL[q.questionType] ?? q.questionType}</span>
         {q.topicLabel && <span className="truncate text-ink-muted">{q.topicLabel}</span>}
+        {q.provenance && (
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-ink-muted" title="Асуултын гарал">
+            {PROVENANCE_LABEL[q.provenance] ?? q.provenance}
+          </span>
+        )}
       </div>
 
-      <h2 className="text-[1.05rem] font-semibold leading-relaxed text-ink sm:text-lg">{q.questionText}</h2>
+      <h2 className="whitespace-pre-line text-[1.05rem] font-semibold leading-relaxed text-ink sm:text-lg">{q.questionText}</h2>
+
+      <QuestionMediaView media={q.media} />
 
       {q.blankContext && (q.blankContext.before || q.blankContext.after) && (
         <p className="rounded-xl bg-slate-50 p-3 text-[0.95rem] leading-relaxed text-ink">

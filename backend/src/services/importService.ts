@@ -1,6 +1,7 @@
 import { parse as parseCsv } from 'csv-parse/sync';
 import { z } from 'zod';
-import { HistoryTopic, Law, Question, Flashcard } from '../models/index.js';
+import { HistoryTopic, ItChapter, Law, Question, Flashcard } from '../models/index.js';
+import { CATEGORIES, PROVENANCES } from '../models/common.js';
 import { normalizeText } from '../utils/text.js';
 import { parseLegalinfoHtml, type ParsedLaw } from './legalinfoParser.js';
 import crypto from 'node:crypto';
@@ -95,8 +96,14 @@ const TYPES = ['single_choice', 'multiple_choice', 'true_false', 'fill_blank', '
 
 export const importQuestionSchema = z
   .object({
-    category: z.enum(['law', 'history', 'intelligence_history']),
+    category: z.enum(CATEGORIES),
     topicSlug: z.string().min(1),
+    provenance: z.enum(PROVENANCES).optional(),
+    skill: z
+      .string()
+      .regex(/^[a-z_]{2,30}$/)
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
     questionType: z.enum(TYPES),
     questionText: z.string().trim().min(5).max(3000),
     options: z.array(z.string().trim().min(1)).max(12).default([]),
@@ -190,6 +197,10 @@ async function resolveTopic(category: string, slug: string) {
     const law = await Law.findOne({ slug }).select('_id title shortName currentVersionId sourceUrl officialName').lean();
     return law ? { id: law._id, label: law.shortName || law.title, type: 'law' as const, versionId: law.currentVersionId, url: law.sourceUrl } : null;
   }
+  if (category === 'it') {
+    const ch = await ItChapter.findOne({ slug }).select('_id title').lean();
+    return ch ? { id: ch._id, label: ch.title, type: 'it_chapter' as const } : null;
+  }
   const t = await HistoryTopic.findOne({ slug }).select('_id title').lean();
   return t ? { id: t._id, label: t.title, type: 'history_topic' as const } : null;
 }
@@ -242,6 +253,8 @@ export async function previewQuestions(rows: unknown[]) {
         topicType: topic.type,
         topicId: topic.id,
         topicLabel: topic.label,
+        provenance: q.provenance ?? (q.category === 'it' ? 'original_practice' : undefined),
+        skill: q.skill,
         questionType: q.questionType,
         questionText: q.questionText,
         options,
@@ -277,7 +290,7 @@ export async function previewQuestions(rows: unknown[]) {
 }
 
 export const importFlashcardSchema = z.object({
-  category: z.enum(['law', 'history', 'intelligence_history']),
+  category: z.enum(CATEGORIES),
   topicSlug: z.string().min(1),
   front: z.string().trim().min(2).max(1000),
   back: z.string().trim().min(1).max(4000),

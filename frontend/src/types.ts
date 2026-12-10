@@ -1,4 +1,9 @@
-export type Category = 'law' | 'history' | 'intelligence_history';
+export type Category = 'law' | 'history' | 'intelligence_history' | 'it';
+export type Provenance = 'official_public_sample' | 'historical_public_sample' | 'source_based_practice' | 'original_practice';
+export interface QuestionMedia {
+  table?: string[][];
+  icon?: string;
+}
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export type QuestionType = 'single_choice' | 'multiple_choice' | 'true_false' | 'fill_blank' | 'ordering' | 'matching' | 'short_answer';
 export type AnswerValue = string | boolean | string[] | Record<string, string> | null;
@@ -226,6 +231,9 @@ export interface ExamQuestion {
   explanation?: string;
   sourceReference?: SourceReference;
   pairs?: { id: string; left: string; right: string }[];
+  provenance?: Provenance;
+  skill?: string;
+  media?: QuestionMedia;
 }
 
 export interface ExamAttempt {
@@ -279,7 +287,7 @@ export interface ExamTemplate {
 export interface Flashcard {
   _id: string;
   category: Category;
-  topicType: 'law' | 'history_topic';
+  topicType: 'law' | 'history_topic' | 'it_chapter';
   topicId: string;
   topicLabel: string;
   front: string;
@@ -318,9 +326,101 @@ export interface GameResult {
     pairs?: { id: string; left: string; right: string }[];
     sourceReference?: SourceReference;
     topicLabel?: string;
+    topicId?: string;
     title?: string;
     dateLabel?: string;
+    options?: { id: string; text: string }[];
+    skill?: string;
+    media?: QuestionMedia;
   }[];
+}
+
+// ---------------------------------------------------------------- IT Academy
+export interface ItSourceRef {
+  title: string;
+  url: string;
+  publisher: string;
+  accessedAt?: string;
+}
+
+export interface ItChapterSummary {
+  _id: string;
+  slug: string;
+  number: number;
+  title: string;
+  icon: string;
+  summary: string;
+  objectives: string[];
+  targetQuestionCount: number;
+  versionNote?: string;
+  questionCount: number;
+  progress: { progressPercentage: number; completedItems?: string[]; lastReadAt?: string } | null;
+}
+
+export interface ItChapter extends Omit<ItChapterSummary, 'questionCount' | 'progress'> {
+  sections: { key: string; heading: string; body: string }[];
+  terms: { abbr?: string; en: string; mn: string; def: string }[];
+  tables: { title: string; headers: string[]; rows: string[][] }[];
+  steps: { title: string; items: string[] }[];
+  examples: string[];
+  mistakes: string[];
+  memorize: string[];
+  formulas?: { name: string; syntax: string; example: string; note?: string }[];
+  examSummary: string[];
+  conclusion: string;
+  shortcutApps?: string[];
+  labLinks?: { to: string; label: string }[];
+  lawSlugs?: string[];
+  sources: ItSourceRef[];
+}
+
+export interface ItChapterDetail {
+  chapter: ItChapter;
+  prev: { slug: string; number: number; title: string } | null;
+  next: { slug: string; number: number; title: string } | null;
+  questionCount: number;
+  flashcardCount: number;
+  laws: { _id: string; slug: string; title: string; shortName?: string }[];
+  progress: ReadingProgress | null;
+}
+
+export interface ItShortcut {
+  id: string;
+  app: 'windows' | 'word' | 'excel' | 'powerpoint' | 'browser';
+  keys: string;
+  action: string;
+  mn: string;
+  example?: string;
+  note?: string;
+}
+
+export interface ExcelFunctionRef {
+  name: string;
+  group: string;
+  syntax: string;
+  purpose: string;
+  args: { name: string; mn: string }[];
+  example: { table: (string | number)[][]; formula: string; result: string; explain?: string };
+  errors: string[];
+  version: string;
+  volatile?: boolean;
+}
+
+export interface FileExtensionRef {
+  ext: string;
+  category: string;
+  name: string;
+  mn: string;
+  apps: string;
+  risk?: string;
+}
+
+export interface ItGlossaryEntry {
+  abbr?: string;
+  en: string;
+  mn: string;
+  def: string;
+  chapters: { slug: string; number: number; title: string }[];
 }
 
 export interface Dashboard {
@@ -392,7 +492,7 @@ export interface Mistake {
 
 export interface Bookmark {
   _id: string;
-  contentType: 'law' | 'article' | 'history_topic' | 'history_event' | 'glossary';
+  contentType: 'law' | 'article' | 'history_topic' | 'history_event' | 'glossary' | 'it_chapter';
   contentId: string;
   articleId?: string | null;
   title: string;
@@ -404,7 +504,7 @@ export interface Bookmark {
 export interface Note {
   _id: string;
   clientId?: string;
-  contentType: 'law' | 'history_topic' | 'history_event';
+  contentType: 'law' | 'history_topic' | 'history_event' | 'it_chapter';
   contentId: string;
   articleId?: string | null;
   title: string;

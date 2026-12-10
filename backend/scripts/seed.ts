@@ -14,6 +14,7 @@ import { connectDB, disconnectDB } from '../src/config/db.js';
 import { ExamTemplate, HistoryEvent, HistoryTopic, Law, LawVersion, Source, User } from '../src/models/index.js';
 import { importParsedLaw, publishLawVersion, type LawRegistryEntry } from '../src/services/lawService.js';
 import { generateAll } from '../src/services/contentGenerator.js';
+import { seedIt } from '../src/it/seedIt.js';
 import { hashPassword } from '../src/services/authService.js';
 import { normalizeText } from '../src/utils/text.js';
 import { DATA_DIR, loadRegistry } from './importLaws.js';
@@ -251,6 +252,10 @@ export async function seedContent(opts: { skipLaws?: boolean } = {}) {
   }
   console.log(`✓ Түүх: асуулт +${report.history.questions.inserted}/~${report.history.questions.updated}, карт +${report.history.flashcards.inserted}/~${report.history.flashcards.updated} ${JSON.stringify(report.history.byType)}`);
   await seedTemplates();
+  const it = await seedIt();
+  console.log(
+    `✓ МТ: ${it.chapters} бүлэг, асуулт +${it.questions.inserted}/~${it.questions.updated} (нийт ${it.generated.questions}), карт +${it.flashcards.inserted}/~${it.flashcards.updated}, загвар ${it.templates}`
+  );
   return report;
 }
 

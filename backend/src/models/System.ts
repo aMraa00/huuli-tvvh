@@ -28,7 +28,7 @@ const glossarySchema = new Schema(
     term: { type: String, required: true, trim: true },
     slug: { type: String, required: true },
     definition: { type: String, required: true },
-    category: { type: String, enum: ['law', 'history', 'intelligence_history'], default: 'law' },
+    category: { type: String, enum: ['law', 'history', 'intelligence_history', 'it'], default: 'law' },
     lawId: { type: Schema.Types.ObjectId, ref: 'Law' },
     lawVersionId: { type: Schema.Types.ObjectId, ref: 'LawVersion' },
     articleId: { type: Schema.Types.ObjectId, ref: 'LawArticle' },

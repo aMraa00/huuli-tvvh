@@ -4,8 +4,9 @@ const gameSessionSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', index: true },
     guestKey: { type: String, select: false },
-    gameType: { type: String, enum: ['flashcards', 'matching', 'timeline', 'fill_blank'], required: true },
-    category: { type: String, enum: ['law', 'history', 'intelligence_history', 'mixed'], default: 'mixed' },
+    gameType: { type: String, enum: ['flashcards', 'matching', 'timeline', 'fill_blank', 'quiz'], required: true },
+    category: { type: String, enum: ['law', 'history', 'intelligence_history', 'it', 'mixed'], default: 'mixed' },
+    skills: [String],
     difficulty: { type: String, enum: ['easy', 'medium', 'hard'], default: 'medium' },
     topicId: Schema.Types.ObjectId,
     items: [{ key: String, questionId: Schema.Types.ObjectId, eventId: Schema.Types.ObjectId, _id: false }],
@@ -32,7 +33,7 @@ gameSessionSchema.index({ userId: 1, clientId: 1 }, { unique: true, partialFilte
 const readingProgressSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    contentType: { type: String, enum: ['law', 'history'], required: true },
+    contentType: { type: String, enum: ['law', 'history', 'it'], required: true },
     contentId: { type: Schema.Types.ObjectId, required: true },
     versionId: Schema.Types.ObjectId,
     lastPosition: { articleId: String, scrollRatio: Number, label: String },
@@ -49,7 +50,7 @@ readingProgressSchema.index({ userId: 1, lastReadAt: -1 });
 const bookmarkSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    contentType: { type: String, enum: ['law', 'article', 'history_topic', 'history_event', 'glossary'], required: true },
+    contentType: { type: String, enum: ['law', 'article', 'history_topic', 'history_event', 'glossary', 'it_chapter'], required: true },
     contentId: { type: Schema.Types.ObjectId, required: true },
     articleId: { type: Schema.Types.ObjectId, default: null },
     title: { type: String, default: '' },
@@ -63,7 +64,7 @@ bookmarkSchema.index({ userId: 1, contentType: 1, contentId: 1, articleId: 1 }, 
 const noteSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    contentType: { type: String, enum: ['law', 'history_topic', 'history_event'], default: 'law' },
+    contentType: { type: String, enum: ['law', 'history_topic', 'history_event', 'it_chapter'], default: 'law' },
     contentId: { type: Schema.Types.ObjectId, required: true },
     articleId: { type: Schema.Types.ObjectId, default: null },
     title: { type: String, default: '' },

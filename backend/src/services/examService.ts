@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { ExamAttempt, ExamTemplate, UserMistake } from '../models/index.js';
+import { ExamAttempt, ExamTemplate, Question, UserMistake } from '../models/index.js';
 import { badRequest, forbidden, notFound } from '../utils/http.js';
 import { checkAnswer, isEmptyAnswer, type AnswerValue } from './answerCheck.js';
 import { countAvailable, lockedQuestionIds, presentSnapshot, sampleQuestions, toSnapshot, type SelectionCriteria, type Snapshot } from './questionService.js';
@@ -24,6 +24,7 @@ export interface ExamConfig {
   duration: number; // минут, 0 = хугацаагүй
   difficulty?: string;
   questionTypes?: string[];
+  skills?: string[];
   mode: 'practice' | 'exam';
   passingScore?: number;
 }
@@ -32,11 +33,36 @@ interface Bucket {
   label: string;
   criteria: SelectionCriteria;
   count: number;
+  /** Хүрэлцэхгүй бол дараагийн bucket нөхнө (adaptive) — дутагдал гэж мэдээлэхгүй. */
+  optional?: boolean;
 }
 
 async function mistakeIds(userId: string) {
   const rows = await UserMistake.find({ userId, resolved: false }).sort({ lastWrongAt: -1 }).limit(500).select('questionId').lean();
   return rows.map((r) => r.questionId as Types.ObjectId);
+}
+
+/**
+ * Хэрэглэгчийн сул талд төвлөрсөн шалгалт: ~40% алдсан асуулт, ~30% алдаа ихтэй сэдэв,
+ * үлдсэнийг ерөнхий сангаас. Түүх байхгүй бол бүгд ерөнхий сангаас.
+ */
+async function adaptiveBuckets(base: SelectionCriteria, total: number, userId?: string): Promise<Bucket[]> {
+  const buckets: Bucket[] = [];
+  if (userId) {
+    const ids = await mistakeIds(userId);
+    if (ids.length) {
+      buckets.push({ label: 'Алдсан асуулт', criteria: { ...base, includeIds: ids }, count: Math.round(total * 0.4), optional: true });
+      const weak = await Question.aggregate<{ _id: Types.ObjectId }>([
+        { $match: { _id: { $in: ids }, ...(base.categories?.length ? { category: { $in: base.categories } } : {}) } },
+        { $group: { _id: '$topicId', n: { $sum: 1 } } },
+        { $sort: { n: -1 } },
+        { $limit: 3 }
+      ]);
+      if (weak.length) buckets.push({ label: 'Сул сэдэв', criteria: { ...base, topicIds: weak.map((w) => String(w._id)) }, count: Math.round(total * 0.3), optional: true });
+    }
+  }
+  buckets.push({ label: 'Ерөнхий', criteria: base, count: total });
+  return buckets;
 }
 
 /** Тохиргоонд тохирох асуултын тоо (боломжит дээд тоог харуулахад). */
@@ -45,7 +71,8 @@ export async function availability(config: Partial<ExamConfig>, actor: ExamActor
     categories: config.categories,
     topicIds: config.topicIds,
     difficulty: config.difficulty,
-    questionTypes: config.questionTypes
+    questionTypes: config.questionTypes,
+    skills: config.skills
   };
   if (config.examType === 'mistakes') {
     if (!actor.userId) return { available: 0 };
@@ -101,19 +128,26 @@ export async function startExam(input: ExamConfig, actor: ExamActor) {
       categories: cfg.categories,
       topicIds: cfg.topicIds,
       difficulty: cfg.difficulty,
-      questionTypes: cfg.questionTypes
+      questionTypes: cfg.questionTypes,
+      skills: cfg.skills
     };
-    if (cfg.examType === 'mistakes' && actor.userId) criteria.includeIds = await mistakeIds(actor.userId);
-    buckets = [{ label: 'Үндсэн', criteria, count: cfg.questionCount }];
+    if (cfg.examType === 'adaptive') buckets = await adaptiveBuckets(criteria, cfg.questionCount, actor.userId);
+    else {
+      if (cfg.examType === 'mistakes' && actor.userId) criteria.includeIds = await mistakeIds(actor.userId);
+      buckets = [{ label: 'Үндсэн', criteria, count: cfg.questionCount }];
+    }
   }
 
   const picked: Record<string, unknown>[] = [];
   const shortages: { label: string; requested: number; available: number }[] = [];
   const locked = await lockedQuestionIds(actor);
+  const adaptive = buckets.some((b) => b.optional);
   for (const b of buckets) {
     const excludeIds = [...locked, ...picked.map((p) => p._id as Types.ObjectId)];
-    const rows = await sampleQuestions({ ...b.criteria, excludeIds }, b.count);
-    if (rows.length < b.count) shortages.push({ label: b.label, requested: b.count, available: rows.length });
+    const want = adaptive ? Math.min(b.count, cfg.questionCount - picked.length) : b.count;
+    if (want <= 0) continue;
+    const rows = await sampleQuestions({ ...b.criteria, excludeIds }, want);
+    if (rows.length < want && !b.optional) shortages.push({ label: b.label, requested: want, available: rows.length });
     picked.push(...rows);
   }
   if (!picked.length) throw badRequest('Сонгосон тохиргоонд тохирох баталгаажсан асуулт алга байна', { shortages });

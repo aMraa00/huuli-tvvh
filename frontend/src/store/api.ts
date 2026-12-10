@@ -11,8 +11,15 @@ import type {
   ExamTemplate,
   Flashcard,
   GameResult,
+  ExcelFunctionRef,
+  FileExtensionRef,
   GlossaryItem,
   HistoryEvent,
+  ItChapterDetail,
+  ItChapterSummary,
+  ItGlossaryEntry,
+  ItShortcut,
+  QuestionMedia,
   HistoryTopic,
   Law,
   LawVersion,
@@ -56,11 +63,24 @@ export interface LawQuestion {
 
 export interface GameSessionStart {
   id: string;
-  gameType: 'matching' | 'timeline' | 'fill_blank';
+  gameType: 'matching' | 'timeline' | 'fill_blank' | 'quiz';
   difficulty: string;
   category: string;
   mode?: 'choices' | 'typing';
-  questions?: { key: string; questionText: string; blankContext?: { before?: string; after?: string }; options?: { id: string; text: string }[]; hint?: string | null; topicLabel?: string; category?: string; difficulty?: string }[];
+  questions?: {
+    key: string;
+    questionText: string;
+    questionType?: string;
+    blankContext?: { before?: string; after?: string };
+    options?: { id: string; text: string }[];
+    hint?: string | null;
+    topicLabel?: string;
+    topicId?: string;
+    category?: string;
+    difficulty?: string;
+    skill?: string | null;
+    media?: QuestionMedia | null;
+  }[];
   events?: { key: string; title: string }[];
   left?: { key: string; text: string }[];
   right?: { key: string; text: string }[];
@@ -73,6 +93,9 @@ export interface GameAnswerResult {
   /** fill_blank */
   correctAnswer?: AnswerValue;
   correctOptionId?: string | null;
+  /** quiz */
+  correctText?: string | null;
+  topicId?: string;
   explanation?: string;
   sourceReference?: SourceReference;
   /** timeline */
@@ -84,7 +107,7 @@ export interface GameAnswerResult {
 export const api = createApi({
   reducerPath: 'api',
   baseQuery: baseQueryWithReauth,
-  tagTypes: ['Me', 'Laws', 'History', 'Glossary', 'Bookmarks', 'Notes', 'Dashboard', 'Progress', 'Flashcards', 'Exams', 'Mistakes', 'Plans', 'Notifications', 'Games'],
+  tagTypes: ['Me', 'Laws', 'History', 'Glossary', 'Bookmarks', 'Notes', 'Dashboard', 'Progress', 'Flashcards', 'Exams', 'Mistakes', 'Plans', 'Notifications', 'Games', 'It'],
   endpoints: (b) => ({
     // ---------------------------------------------------------------- auth
     register: b.mutation<AuthResponse, { fullName: string; email: string; password: string }>({
@@ -144,6 +167,26 @@ export const api = createApi({
       providesTags: ['Glossary']
     }),
 
+    // ---------------------------------------------------------------- IT Academy
+    itChapters: b.query<{ items: ItChapterSummary[] }, void>({ query: () => '/it/chapters', providesTags: ['It'] }),
+    itChapter: b.query<ItChapterDetail, string>({ query: (slug) => `/it/chapters/${slug}`, providesTags: ['It'] }),
+    itShortcuts: b.query<{ apps: Record<string, { label: string; source: { title: string; url: string } }>; items: ItShortcut[]; conflicting: string[] }, void>({
+      query: () => '/it/reference/shortcuts',
+      keepUnusedDataFor: 600
+    }),
+    itExcel: b.query<
+      {
+        groups: Record<string, string>;
+        versions: Record<string, string>;
+        items: ExcelFunctionRef[];
+        errors: { code: string; cause: string; fix: string; example: string }[];
+        limits: { version: string; rows: string; columns: string }[];
+      },
+      void
+    >({ query: () => '/it/reference/excel', keepUnusedDataFor: 600 }),
+    itExtensions: b.query<{ categories: Record<string, string>; items: FileExtensionRef[] }, void>({ query: () => '/it/reference/extensions', keepUnusedDataFor: 600 }),
+    itGlossary: b.query<{ items: ItGlossaryEntry[] }, void>({ query: () => '/it/glossary', keepUnusedDataFor: 600 }),
+
     // ---------------------------------------------------------------- search
     search: b.query<SearchResults, { q: string; type?: string; category?: string; year?: number; lawId?: string }>({
       query: (params) => ({ url: '/search', params })
@@ -173,7 +216,7 @@ export const api = createApi({
     }),
 
     // ---------------------------------------------------------------- games
-    startGame: b.mutation<GameSessionStart, { gameType: string; category?: string; topicId?: string; difficulty?: string; count?: number; mode?: 'choices' | 'typing' }>({
+    startGame: b.mutation<GameSessionStart, { gameType: string; category?: string; topicId?: string; difficulty?: string; count?: number; mode?: 'choices' | 'typing'; skills?: string[] }>({
       query: (body) => ({ url: '/games/sessions', method: 'POST', body })
     }),
     answerGame: b.mutation<GameAnswerResult, { id: string; key: string; value: AnswerValue; hintUsed?: boolean }>({
@@ -265,7 +308,7 @@ export const api = createApi({
     recommendations: b.query<{ items: Recommendation[] }, void>({ query: () => '/user/recommendations', providesTags: ['Dashboard'] }),
     saveReadingProgress: b.mutation<
       { progress: ReadingProgress; newlyCompleted: boolean },
-      { contentType: 'law' | 'history'; contentId: string; lastPosition?: { articleId?: string; scrollRatio?: number; label?: string }; completedItem?: string; totalItems?: number }
+      { contentType: 'law' | 'history' | 'it'; contentId: string; lastPosition?: { articleId?: string; scrollRatio?: number; label?: string }; completedItem?: string; totalItems?: number }
     >({
       query: (body) => ({ url: '/user/reading-progress', method: 'PUT', body })
     }),
@@ -350,6 +393,12 @@ export const {
   useHistoryEventQuery,
   useTimelineQuery,
   useGlossaryQuery,
+  useItChaptersQuery,
+  useItChapterQuery,
+  useItShortcutsQuery,
+  useItExcelQuery,
+  useItExtensionsQuery,
+  useItGlossaryQuery,
   useSearchQuery,
   useSuggestQuery,
   useFlashcardsQuery,

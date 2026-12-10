@@ -1,10 +1,15 @@
 import { Schema, model, InferSchemaType } from 'mongoose';
-import { CATEGORIES, CONTENT_STATUSES, DIFFICULTIES, QUESTION_TYPES, VERIFICATION_STATUSES, sourceRefSchema } from './common.js';
+import { CATEGORIES, CONTENT_STATUSES, DIFFICULTIES, PROVENANCES, QUESTION_TYPES, VERIFICATION_STATUSES, sourceRefSchema } from './common.js';
 
 const questionSchema = new Schema(
   {
     category: { type: String, enum: CATEGORIES, required: true, index: true },
-    topicType: { type: String, enum: ['law', 'history_topic'], required: true },
+    topicType: { type: String, enum: ['law', 'history_topic', 'it_chapter'], required: true },
+    provenance: { type: String, enum: PROVENANCES },
+    /** IT асуултын дэд төрөл: shortcut, formula_result, unit_calc, icon ... (тоглоом, шүүлтүүрт) */
+    skill: { type: String, index: true },
+    /** Асуултад хамаарах хүснэгт (Excel) эсвэл дүрс (icon id) */
+    media: { table: [[String]], icon: String, _id: false },
     topicId: { type: Schema.Types.ObjectId, required: true, index: true },
     topicLabel: { type: String, default: '' },
     questionType: { type: String, enum: QUESTION_TYPES, required: true, index: true },

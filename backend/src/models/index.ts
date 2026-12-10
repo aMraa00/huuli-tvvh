@@ -9,3 +9,4 @@ export * from './Flashcard.js';
 export * from './Exam.js';
 export * from './UserData.js';
 export * from './System.js';
+export * from './ItChapter.js';

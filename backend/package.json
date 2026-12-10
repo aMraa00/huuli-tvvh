@@ -10,6 +10,7 @@
     "start": "node --use-system-ca dist/src/server.js",
     "typecheck": "tsc --noEmit",
     "seed": "node --use-system-ca --import tsx scripts/seed.ts",
+    "seed:it": "node --use-system-ca --import tsx scripts/seedIt.ts",
     "import:laws": "node --use-system-ca --import tsx scripts/importLaws.ts",
     "import:questions": "node --use-system-ca --import tsx scripts/importQuestions.ts",
     "generate:content": "node --use-system-ca --import tsx scripts/generateContent.ts",

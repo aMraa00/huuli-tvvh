@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Button, Card, EmptyState, ErrorState, LinkButton, ListSkeleton, PageHeader, ProgressBar } from '@/components/ui';
 import { useAuth, useDocumentTitle, useToast } from '@/hooks';
 import { useFlashcardsQuery, useReviewFlashcardMutation } from '@/store/api';
@@ -12,7 +13,10 @@ export default function FlashcardsPage() {
   useDocumentTitle('Флаш карт');
   const { isAuthed } = useAuth();
   const toast = useToast();
-  const { data, isLoading, isError, refetch } = useFlashcardsQuery({ mode: isAuthed ? 'due' : 'new', limit: 30 });
+  const [params] = useSearchParams();
+  const category = params.get('category') ?? undefined;
+  const topicId = params.get('topicId') ?? undefined;
+  const { data, isLoading, isError, refetch } = useFlashcardsQuery({ mode: isAuthed ? 'due' : 'new', limit: 30, category, topicId });
   const [review] = useReviewFlashcardMutation();
   const [i, setI] = useState(0);
   const [flipped, setFlipped] = useState(false);

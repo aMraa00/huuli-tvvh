@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Button, EmptyState, LinkButton, PageHeader, Select } from '@/components/ui';
 import { useDocumentTitle, useToast } from '@/hooks';
 import { useAnswerGameMutation, useFinishGameMutation, useStartGameMutation, type GameSessionStart } from '@/store/api';
@@ -6,7 +7,10 @@ import { errorMessage } from '@/store/baseQuery';
 import { cx } from '@/lib/format';
 
 export default function MatchingPage() {
-  useDocumentTitle('Хослуулах');
+  const [params] = useSearchParams();
+  const isIt = params.get('category') === 'it';
+  const title = isIt ? 'IT Match' : 'Хослуулах';
+  useDocumentTitle(title);
   const toast = useToast();
   const [difficulty, setDifficulty] = useState('medium');
   const [session, setSession] = useState<GameSessionStart | null>(null);
@@ -20,7 +24,7 @@ export default function MatchingPage() {
 
   const begin = async () => {
     try {
-      const s = await start({ gameType: 'matching', difficulty, category: 'mixed' }).unwrap();
+      const s = await start({ gameType: 'matching', difficulty, category: isIt ? 'it' : 'mixed' }).unwrap();
       setSession(s);
       setMatched({});
       setSelectedLeft(null);
@@ -69,7 +73,7 @@ export default function MatchingPage() {
   if (!session) {
     return (
       <div className="mx-auto max-w-md space-y-4">
-        <PageHeader title="Хослуулах" subtitle="Зүүн баруун хосыг зөв холбоно. Оноог сервер шалгана." />
+        <PageHeader title={title} subtitle={isIt ? 'IT нэр томьёог монгол утгатай нь хослуулна. Оноог сервер шалгана.' : 'Зүүн баруун хосыг зөв холбоно. Оноог сервер шалгана.'} />
         <Select label="Түвшин" value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
           <option value="easy">Хялбар</option>
           <option value="medium">Дунд</option>
@@ -84,7 +88,7 @@ export default function MatchingPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Хослуулах" subtitle="Зүүн талаас сонгоод баруун талтай холбоно." />
+      <PageHeader title={title} subtitle="Зүүн талаас сонгоод баруун талтай холбоно." />
       <div className="grid gap-3 sm:grid-cols-2">
         <ul className="space-y-2">
           {(session.left ?? []).map((l) => (

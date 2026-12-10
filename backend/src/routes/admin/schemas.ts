@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { CATEGORIES, CONTENT_STATUSES, DIFFICULTIES, QUESTION_TYPES, VERIFICATION_STATUSES } from '../../models/common.js';
+import { CATEGORIES, CONTENT_STATUSES, DIFFICULTIES, PROVENANCES, QUESTION_TYPES, VERIFICATION_STATUSES } from '../../models/common.js';
+import { EXAM_TYPES } from '../../models/Exam.js';
 
 const oid = z.string().regex(/^[a-f0-9]{24}$/i, 'ID буруу');
 const optStr = z.string().trim().max(20000).optional();
@@ -115,8 +116,10 @@ export const eventUpdateSchema = eventCreateSchema.partial();
 // --- Асуулт, карт
 const questionBase = z.object({
   category: z.enum(CATEGORIES),
-  topicType: z.enum(['law', 'history_topic']),
+  topicType: z.enum(['law', 'history_topic', 'it_chapter']),
   topicId: oid,
+  provenance: z.enum(PROVENANCES).optional(),
+  skill: z.string().regex(/^[a-z_]{2,30}$/).optional(),
   questionType: z.enum(QUESTION_TYPES),
   questionText: z.string().trim().min(5).max(3000),
   options: z.array(z.object({ id: z.string().min(1).max(20), text: z.string().trim().min(1).max(2000), meta: z.string().optional() })).max(12).default([]),
@@ -168,7 +171,7 @@ export const questionUpdateSchema = questionBase.partial().superRefine(checkAnsw
 
 export const flashcardCreateSchema = z.object({
   category: z.enum(CATEGORIES),
-  topicType: z.enum(['law', 'history_topic']),
+  topicType: z.enum(['law', 'history_topic', 'it_chapter']),
   topicId: oid,
   front: z.string().trim().min(2).max(1000),
   back: z.string().trim().min(1).max(5000),
@@ -186,8 +189,10 @@ const templateObject = z.object({
     title: z.string().trim().min(2).max(200),
     slug: z.string().trim().regex(/^[a-z0-9-]{2,80}$/),
     description: z.string().max(3000).default(''),
-    examType: z.enum(['law', 'history', 'intelligence_history', 'mixed', 'benchmark', 'daily', 'mistakes']).default('mixed'),
+    examType: z.enum(EXAM_TYPES).default('mixed'),
     categories: z.array(z.enum(CATEGORIES)).default([]),
+    structure: z.enum(['current', 'historical', 'custom']).default('custom'),
+    sourceNote: z.string().max(3000).default(''),
     topicIds: z.array(oid).default([]),
     questionCount: z.coerce.number().int().min(1).max(200),
     duration: z.coerce.number().int().min(0).max(300).default(0),
@@ -195,7 +200,14 @@ const templateObject = z.object({
     difficulty: z.enum(['easy', 'medium', 'hard', 'mixed']).default('mixed'),
     questionTypes: z.array(z.enum(QUESTION_TYPES)).default([]),
     questionDistribution: z
-      .array(z.object({ label: z.string().min(1), category: z.enum(CATEGORIES).optional(), topicIds: z.array(oid).default([]), count: z.coerce.number().int().min(1) }))
+      .array(
+        z.object({
+          label: z.string().min(1),
+          category: z.enum(CATEGORIES).optional(),
+          topicIds: z.array(oid).default([]),
+          count: z.coerce.number().int().min(1)
+        })
+      )
       .default([]),
     defaultMode: z.enum(['practice', 'exam']).default('exam'),
     isOfficialStandard: z.boolean().default(false),

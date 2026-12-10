@@ -49,7 +49,7 @@ export interface GenFlashcard {
 }
 
 // ---------- тогтвортой санамсаргүй тоо ----------
-function hashSeed(s: string): number {
+export function hashSeed(s: string): number {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
@@ -67,7 +67,7 @@ function rng(seed: string) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-function seededShuffle<T>(arr: T[], seed: string): T[] {
+export function seededShuffle<T>(arr: T[], seed: string): T[] {
   const r = rng(seed);
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -795,7 +795,7 @@ export interface PersistReport {
   archived: number;
 }
 
-async function persist<T extends { dedupeKey: string }>(
+export async function persist<T extends { dedupeKey: string }>(
   model: typeof Question | typeof Flashcard,
   items: T[],
   prefix: string

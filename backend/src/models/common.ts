@@ -6,8 +6,15 @@ export type ContentStatus = (typeof CONTENT_STATUSES)[number];
 export const VERIFICATION_STATUSES = ['unverified', 'auto_derived', 'pending_review', 'verified', 'needs_review', 'rejected'] as const;
 export type VerificationStatus = (typeof VERIFICATION_STATUSES)[number];
 
-export const CATEGORIES = ['law', 'history', 'intelligence_history'] as const;
+export const CATEGORIES = ['law', 'history', 'intelligence_history', 'it'] as const;
 export type Category = (typeof CATEGORIES)[number];
+
+/**
+ * Асуултын гарал. Шинээр зохиосон асуултыг бодит шалгалтад орсон мэт тэмдэглэхгүйн тулд
+ * official/historical-ийг зөвхөн нийтэд нээлттэй, эх сурвалжаар нотлогдсон үед ашиглана.
+ */
+export const PROVENANCES = ['official_public_sample', 'historical_public_sample', 'source_based_practice', 'original_practice'] as const;
+export type Provenance = (typeof PROVENANCES)[number];
 
 export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];

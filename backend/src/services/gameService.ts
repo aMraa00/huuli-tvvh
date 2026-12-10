@@ -7,7 +7,7 @@ import { lockedQuestionIds, publicQuestionFilter } from './questionService.js';
 import { recordActivity, XP } from './activityService.js';
 import { recordOutcomes } from './mistakeService.js';
 
-export type GameType = 'matching' | 'timeline' | 'fill_blank';
+export type GameType = 'matching' | 'timeline' | 'fill_blank' | 'quiz';
 type Difficulty = 'easy' | 'medium' | 'hard';
 
 export interface GameActor {
@@ -17,19 +17,25 @@ export interface GameActor {
 
 export interface GameConfig {
   gameType: GameType;
-  category: 'law' | 'history' | 'intelligence_history' | 'mixed';
+  category: 'law' | 'history' | 'intelligence_history' | 'it' | 'mixed';
   topicId?: string;
   difficulty: Difficulty;
   count?: number;
   mode?: 'choices' | 'typing';
+  /** quiz: асуултын дэд төрөл (shortcut, shortcut_keys, formula_result, icon ...) */
+  skills?: string[];
 }
+
+/** Нэг асуулт нэг хариулттай (давтан хариулахыг хориглоно) тоглоомууд. */
+const ONE_SHOT: GameType[] = ['fill_blank', 'quiz'];
 
 const MATCH_PAIRS: Record<Difficulty, number> = { easy: 4, medium: 6, hard: 8 };
 const TIMELINE_SIZE: Record<Difficulty, number> = { easy: 4, medium: 6, hard: 9 };
 
 function baseFilter(cfg: Pick<GameConfig, 'category' | 'topicId'>, exclude: Types.ObjectId[] = []) {
   const extra: Record<string, unknown> = {};
-  if (cfg.category !== 'mixed') extra.category = cfg.category;
+  // «Холимог» нь хууль/түүхийн үндсэн хичээлүүд; IT модулийг зөвхөн тусгайлан сонгоход оруулна.
+  extra.category = cfg.category === 'mixed' ? { $in: ['law', 'history', 'intelligence_history'] } : cfg.category;
   if (cfg.topicId) extra.topicId = new Types.ObjectId(cfg.topicId);
   if (exclude.length) extra._id = { $nin: exclude };
   return extra;
@@ -93,6 +99,31 @@ async function buildFillBlank(cfg: GameConfig, locked: Types.ObjectId[]) {
   };
 }
 
+/** Сонголт/бичих/товчлол оруулах асуултын тоглоом. Хариуг клиент рүү илгээхгүй, сервер шалгана. */
+async function buildQuiz(cfg: GameConfig, locked: Types.ObjectId[]) {
+  const n = Math.min(30, Math.max(5, cfg.count ?? 10));
+  const extra: Record<string, unknown> = { ...baseFilter(cfg, locked), questionType: { $in: ['single_choice', 'true_false', 'short_answer'] } };
+  if (cfg.skills?.length) extra.skill = { $in: cfg.skills };
+  const qs = await Question.aggregate([{ $match: publicQuestionFilter(extra) }, { $sample: { size: n } }]);
+  if (qs.length < 3) throw badRequest('Энэ сонголтоор тоглоомд хүрэлцэх баталгаажсан асуулт алга');
+  return {
+    items: qs.map((q) => ({ key: String(q._id), questionId: q._id })),
+    payload: {
+      questions: qs.map((q) => ({
+        key: String(q._id),
+        questionType: q.questionType,
+        questionText: q.questionText,
+        options: q.options?.map((o: { id: string; text: string }) => ({ id: o.id, text: o.text })),
+        skill: q.skill ?? null,
+        media: q.media ?? null,
+        topicId: String(q.topicId),
+        topicLabel: q.topicLabel,
+        difficulty: q.difficulty
+      }))
+    }
+  };
+}
+
 async function buildTimeline(cfg: GameConfig) {
   const n = Math.min(10, Math.max(4, cfg.count ?? TIMELINE_SIZE[cfg.difficulty]));
   const filter: Record<string, unknown> = { status: 'published', verificationStatus: 'verified', eventDate: { $ne: null } };
@@ -112,7 +143,14 @@ async function buildTimeline(cfg: GameConfig) {
 export async function startGame(cfg: GameConfig, actor: GameActor) {
   if (!actor.userId && !actor.guestKey) throw badRequest('Зочин горимд X-Guest-Key шаардлагатай');
   const locked = cfg.gameType === 'timeline' ? [] : await lockedQuestionIds(actor);
-  const built = cfg.gameType === 'matching' ? await buildMatching(cfg, locked) : cfg.gameType === 'fill_blank' ? await buildFillBlank(cfg, locked) : await buildTimeline(cfg);
+  const built =
+    cfg.gameType === 'matching'
+      ? await buildMatching(cfg, locked)
+      : cfg.gameType === 'fill_blank'
+        ? await buildFillBlank(cfg, locked)
+        : cfg.gameType === 'quiz'
+          ? await buildQuiz(cfg, locked)
+          : await buildTimeline(cfg);
   const session = await GameSession.create({
     userId: actor.userId,
     guestKey: actor.userId ? undefined : actor.guestKey,
@@ -120,6 +158,7 @@ export async function startGame(cfg: GameConfig, actor: GameActor) {
     category: cfg.category,
     difficulty: cfg.difficulty,
     topicId: cfg.topicId,
+    skills: cfg.skills ?? [],
     items: built.items,
     answers: [],
     status: 'active'
@@ -175,6 +214,23 @@ async function judge(gameType: GameType, items: { key?: string | null; questionI
       }
     };
   }
+  if (gameType === 'quiz') {
+    if (!items.some((i) => i.key === key)) throw badRequest('Тоглоомын элемент олдсонгүй');
+    const q = await Question.findById(key).lean();
+    if (!q) throw notFound('Асуулт олдсонгүй');
+    const isCorrect = checkAnswer(q as never, value);
+    return {
+      isCorrect,
+      questionId: key,
+      feedback: {
+        correctAnswer: q.correctAnswer,
+        correctText: q.questionType === 'single_choice' ? (q.options?.find((o) => o.id === q.correctAnswer)?.text ?? null) : String(q.correctAnswer),
+        explanation: q.explanation,
+        sourceReference: q.sourceReference,
+        topicId: String(q.topicId)
+      }
+    };
+  }
   // timeline: key === 'order', value = eventId[]
   if (!Array.isArray(value)) throw badRequest('Дарааллыг массив хэлбэрээр илгээнэ үү');
   const ids = items.map((i) => String(i.eventId ?? i.key));
@@ -196,7 +252,7 @@ async function judge(gameType: GameType, items: { key?: string | null; questionI
 export async function answerGame(id: string, key: string, value: AnswerValue, hintUsed: boolean, actor: GameActor) {
   const s = await loadSession(id, actor);
   if (s.status !== 'active') throw badRequest('Тоглоом дууссан байна');
-  if (s.gameType === 'fill_blank' && s.answers.some((a) => a.key === key)) throw badRequest('Энэ асуултад аль хэдийн хариулсан');
+  if (ONE_SHOT.includes(s.gameType as GameType) && s.answers.some((a) => a.key === key)) throw badRequest('Энэ асуултад аль хэдийн хариулсан');
   if (s.gameType === 'timeline' && s.answers.length) throw badRequest('Дарааллыг аль хэдийн илгээсэн');
   if (s.gameType === 'matching' && s.answers.some((a) => a.key === key && a.isCorrect)) throw badRequest('Энэ хос аль хэдийн зөв холбогдсон');
   const j = await judge(s.gameType as GameType, s.items, key, value);
@@ -281,9 +337,11 @@ async function missedItems(s: Awaited<ReturnType<typeof loadSession>>) {
   if (s.gameType === 'timeline') return [];
   const wrongKeys = [...new Set(s.answers.filter((a) => !a.isCorrect).map((a) => String(a.key).split(':')[0]))];
   const answeredKeys = new Set(s.answers.map((a) => String(a.key)));
-  const unanswered = s.gameType === 'fill_blank' ? s.items.filter((i) => !answeredKeys.has(String(i.key))).map((i) => String(i.key)) : [];
+  const unanswered = ONE_SHOT.includes(s.gameType as GameType) ? s.items.filter((i) => !answeredKeys.has(String(i.key))).map((i) => String(i.key)) : [];
   const ids = [...new Set([...wrongKeys, ...unanswered])];
-  const qs = await Question.find({ _id: { $in: ids } }).select('questionText questionType blankContext correctAnswer explanation sourceReference topicLabel pairs').lean();
+  const qs = await Question.find({ _id: { $in: ids } })
+    .select('questionText questionType blankContext correctAnswer explanation sourceReference topicId topicLabel pairs options skill media')
+    .lean();
   return qs;
 }
 
@@ -293,6 +351,7 @@ export function sessionView(s: Awaited<ReturnType<typeof loadSession>>) {
     gameType: s.gameType,
     category: s.category,
     difficulty: s.difficulty,
+    skills: s.skills ?? [],
     status: s.status,
     score: s.score,
     accuracy: s.accuracy,

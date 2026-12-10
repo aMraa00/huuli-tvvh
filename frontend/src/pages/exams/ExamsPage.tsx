@@ -5,6 +5,18 @@ import { useAuth, useDocumentTitle } from '@/hooks';
 import { useExamAttemptsQuery, useExamTemplatesQuery } from '@/store/api';
 import { cx, formatDate, pct } from '@/lib/format';
 
+const EXAM_TYPE_LABEL: Record<string, string> = {
+  law: 'Хууль',
+  history: 'Түүх',
+  intelligence_history: 'Тагнуулын түүх',
+  it: 'МТ',
+  mixed: 'Холимог',
+  benchmark: 'Жишиг',
+  daily: 'Өдрийн',
+  mistakes: 'Алдаа',
+  adaptive: 'Дасан зохицох'
+};
+
 export default function ExamsPage() {
   useDocumentTitle('Шалгалт');
   const { isAuthed } = useAuth();
@@ -23,19 +35,31 @@ export default function ExamsPage() {
         }
       />
 
-      <section>
-        <h2 className="mb-3 font-semibold text-primary">Загварууд</h2>
-        {templates.isLoading && <ListSkeleton rows={2} />}
-        {templates.isError && <ErrorState onRetry={templates.refetch} />}
+      {templates.isLoading && <ListSkeleton rows={2} />}
+      {templates.isError && <ErrorState onRetry={templates.refetch} />}
+      {[
+        { title: 'Хууль, түүх', items: (templates.data?.items ?? []).filter((t) => !t.categories.includes('it')) },
+        { title: 'Мэдээллийн технологи', items: (templates.data?.items ?? []).filter((t) => t.categories.includes('it') && !t.slug.startsWith('it-ch-')) }
+      ].map((group) =>
+        group.items.length ? (
+      <section key={group.title}>
+        <div className="mb-3 flex items-baseline justify-between gap-2">
+          <h2 className="font-semibold text-primary">{group.title}</h2>
+          {group.title !== 'Хууль, түүх' && (
+            <Link to="/it" className="text-sm text-secondary hover:underline">
+              Бүлэг тус бүрийн шалгалт →
+            </Link>
+          )}
+        </div>
         <ul className="grid gap-3 sm:grid-cols-2">
-          {(templates.data?.items ?? []).map((t) => (
+          {group.items.map((t) => (
             <li key={t._id}>
               <Link
                 to={`/exams/setup?template=${t._id}`}
                 className="group flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-card transition hover:border-secondary/50 active:scale-[0.99]"
               >
                 <div className="mb-2 flex flex-wrap gap-1">
-                  <Badge tone="navy">{t.examType}</Badge>
+                  <Badge tone="navy">{EXAM_TYPE_LABEL[t.examType] ?? t.examType}</Badge>
                   {t.isOfficialStandard ? <Badge tone="gold">Албан стандарт</Badge> : <Badge tone="slate">Дотоод жишиг</Badge>}
                 </div>
                 <h3 className="font-semibold text-ink">{t.title}</h3>
@@ -60,6 +84,8 @@ export default function ExamsPage() {
           ))}
         </ul>
       </section>
+        ) : null
+      )}
 
       {isAuthed && (
         <section>
