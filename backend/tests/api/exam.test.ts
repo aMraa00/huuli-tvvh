@@ -35,6 +35,32 @@ describe('Шалгалт', () => {
     await request(app).post(`/api/exams/attempts/${s.body.id}/submit`).set(auth());
   });
 
+  it('тагнуул, гүйцэтгэх ажлын хуулийн өргөтгөсөн загварууд 50/50/60 асуулт өгнө', async () => {
+    const t = await request(app).get('/api/exams/templates');
+    const bySlug = (slug: string) => t.body.items.find((x: { slug: string }) => x.slug === slug);
+    for (const [slug, n] of [['tagnuulyn-khuul-50', 50], ['guitsetgekh-ajil-50', 50], ['tagnuul-guitsetgekh-kholimog', 60]] as const) {
+      const tpl = bySlug(slug);
+      expect(tpl, slug).toBeTruthy();
+      const s = await request(app).post('/api/exams/start').set(auth()).send({ templateId: tpl._id, mode: 'exam' });
+      expect(s.status, slug).toBe(201);
+      expect(s.body.shortages ?? []).toEqual([]);
+      const a = await request(app).get(`/api/exams/attempts/${s.body.id}`).set(auth());
+      expect(a.body.questions).toHaveLength(n);
+      expect(a.body.questions.every((q: { category: string }) => q.category === 'law')).toBe(true);
+      await request(app).post(`/api/exams/attempts/${s.body.id}/submit`).set(auth());
+    }
+  });
+
+  it('захиалгат шалгалтад тодорхой хууль сонгож болно', async () => {
+    const laws = await request(app).get('/api/laws');
+    const law = laws.body.items.find((l: { slug: string }) => l.slug === 'guitsetgekh-ajlyn-tukhai');
+    const s = await request(app).post('/api/exams/start').set(auth()).send({ mode: 'practice', examType: 'law', questionCount: 40, categories: ['law'], topicIds: [law._id] });
+    expect(s.status).toBe(201);
+    const a = await request(app).get(`/api/exams/attempts/${s.body.id}`).set(auth());
+    expect(a.body.questions).toHaveLength(40);
+    await request(app).post(`/api/exams/attempts/${s.body.id}/submit`).set(auth());
+  });
+
   it('оноог сервер тооцно; клиентээс илгээсэн оноонд итгэхгүй', async () => {
     const s = await request(app).post('/api/exams/start').set(auth()).send({ mode: 'exam', questionCount: 5, categories: ['law'], questionTypes: ['true_false'] });
     expect(s.status).toBe(201);

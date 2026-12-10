@@ -326,11 +326,15 @@ export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; on
 // ---------------------------------------------------------------- dialog / bottom sheet
 export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  // Зөвхөн нээгдэх/хаагдах үед ажиллана: onClose нь ихэвчлэн inline функц тул dependency-д орвол
+  // товчлуур дарах бүрт эффект дахин ажиллаж, фокус «Хаах» товч руу үсэрнэ.
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
       if (e.key === 'Tab' && ref.current) {
         const f = ref.current.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
         if (!f.length) return;
@@ -347,13 +351,22 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
     };
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
-    setTimeout(() => ref.current?.querySelector<HTMLElement>('input, textarea, select, button')?.focus(), 0);
+    const t = setTimeout(() => {
+      const root = ref.current;
+      if (!root || root.contains(document.activeElement)) return;
+      const target =
+        root.querySelector<HTMLElement>('[autofocus], [data-autofocus]') ??
+        root.querySelector<HTMLElement>('input:not([type=hidden]):not([disabled]), textarea:not([disabled]), select:not([disabled])') ??
+        root.querySelector<HTMLElement>('button');
+      target?.focus();
+    }, 0);
     return () => {
+      clearTimeout(t);
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
       prev?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="presentation">

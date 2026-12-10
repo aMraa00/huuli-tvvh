@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BookOpenCheck, Timer } from 'lucide-react';
 import { Button, Card, Input, PageHeader, Segmented, Select } from '@/components/ui';
 import { useDocumentTitle, useToast } from '@/hooks';
-import { useExamAvailabilityQuery, useExamTemplatesQuery, useItChaptersQuery, useStartExamMutation } from '@/store/api';
+import { useExamAvailabilityQuery, useExamTemplatesQuery, useItChaptersQuery, useLawsQuery, useStartExamMutation } from '@/store/api';
 import { errorMessage } from '@/store/baseQuery';
 import { cx } from '@/lib/format';
 
@@ -23,6 +23,8 @@ export default function ExamSetupPage() {
   const templates = useExamTemplatesQuery();
   const [subject, setSubject] = useState<'core' | 'it'>(params.get('category') === 'it' ? 'it' : 'core');
   const itChapters = useItChaptersQuery(undefined, { skip: subject !== 'it' });
+  const laws = useLawsQuery(undefined, { skip: subject !== 'core' });
+  const [lawIds, setLawIds] = useState<string[]>([]);
   const [templateId, setTemplateId] = useState(params.get('template') ?? '');
   const [mode, setMode] = useState<'practice' | 'exam'>('exam');
   const [questionCount, setQuestionCount] = useState(20);
@@ -61,16 +63,24 @@ export default function ExamSetupPage() {
     if (subject === 'it' && !IT_COUNTS.includes(questionCount)) setQuestionCount(20);
   }, [subject, questionCount]);
 
-  const customCategories = subject === 'it' ? ['it'] : CORE_CATEGORIES;
+  const lawOnly = subject === 'core' && lawIds.length > 0;
+  const customCategories = subject === 'it' ? ['it'] : lawOnly ? ['law'] : CORE_CATEGORIES;
+  const customTopicIds = subject === 'it' ? chapterIds : lawOnly ? lawIds : [];
   const availability = useExamAvailabilityQuery(
     selected
       ? { examType: selected.examType, categories: selected.categories.join(','), topicIds: selected.topicIds.join(',') }
       : {
           categories: customCategories.join(','),
-          ...(subject === 'it' && chapterIds.length ? { topicIds: chapterIds.join(',') } : {}),
+          ...(customTopicIds.length ? { topicIds: customTopicIds.join(',') } : {}),
           ...(difficulty !== 'mixed' ? { difficulty } : {})
         }
   );
+  const customTitle =
+    subject === 'it'
+      ? `МТ холимог шалгалт · ${questionCount} асуулт`
+      : lawOnly
+        ? `${lawIds.length === 1 ? (laws.data?.items.find((l) => l._id === lawIds[0])?.title ?? 'Хуулийн шалгалт') : `${lawIds.length} хуулийн шалгалт`} · ${questionCount} асуулт`
+        : undefined;
 
   const onStart = async () => {
     try {
@@ -80,10 +90,10 @@ export default function ExamSetupPage() {
             mode,
             questionCount,
             duration,
-            examType: subject === 'it' ? ('it' as const) : ('mixed' as const),
-            title: subject === 'it' ? `МТ холимог шалгалт · ${questionCount} асуулт` : undefined,
+            examType: subject === 'it' ? ('it' as const) : lawOnly ? ('law' as const) : ('mixed' as const),
+            title: customTitle,
             categories: customCategories,
-            ...(subject === 'it' && chapterIds.length ? { topicIds: chapterIds } : {}),
+            ...(customTopicIds.length ? { topicIds: customTopicIds } : {}),
             ...(difficulty !== 'mixed' ? { difficulty } : {})
           };
       const res = await start(body).unwrap();
@@ -184,6 +194,27 @@ export default function ExamSetupPage() {
                         className={cx('rounded-full border px-3 py-1.5 text-xs font-medium transition', on ? 'border-secondary bg-secondary text-white' : 'border-slate-300 bg-white text-ink')}
                       >
                         {c.number}. {c.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
+            {subject === 'core' && (
+              <fieldset>
+                <legend className="mb-2 text-sm font-medium">Хууль (сонгоогүй бол хууль, түүх холимог)</legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {(laws.data?.items ?? []).map((l) => {
+                    const on = lawIds.includes(l._id);
+                    return (
+                      <button
+                        key={l._id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => setLawIds((cur) => (cur.includes(l._id) ? cur.filter((x) => x !== l._id) : [...cur, l._id]))}
+                        className={cx('rounded-full border px-3 py-1.5 text-xs font-medium transition', on ? 'border-secondary bg-secondary text-white' : 'border-slate-300 bg-white text-ink')}
+                      >
+                        {l.title}
                       </button>
                     );
                   })}
