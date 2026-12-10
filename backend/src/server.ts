@@ -3,7 +3,7 @@ import { connectDB, disconnectDB } from './config/db.js';
 import { createApp } from './app.js';
 import { startJobs, stopJobs } from './jobs/index.js';
 import { ensureItSeeded } from './it/seedIt.js';
-import { ensureLawExamTemplates } from './services/lawExamTemplates.js';
+import { ensureExtraExamTemplates } from './services/lawExamTemplates.js';
 
 async function main() {
   await connectDB(env.MONGODB_URI);
@@ -12,8 +12,8 @@ async function main() {
     console.log(`STATE ACADEMY API: http://localhost:${env.PORT}/api (баримт бичиг: /api/docs)`);
   });
   startJobs();
-  ensureLawExamTemplates()
-    .then((n) => console.log(`✓ Хуулийн нэмэлт шалгалтын загвар шалгалаа (${n})`))
+  ensureExtraExamTemplates()
+    .then((n) => console.log(`✓ Хууль, түүхийн нэмэлт шалгалтын загвар шалгалаа (${n})`))
     .catch((e) => console.error('Хуулийн шалгалтын загвар үүсгэхэд алдаа гарлаа:', e));
   if (env.AUTO_SEED_IT) {
     ensureItSeeded()

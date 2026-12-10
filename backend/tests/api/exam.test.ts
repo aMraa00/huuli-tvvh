@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import type { Express } from 'express';
 import { closeApp, getApp, guestKey, hasKeyDeep, registerUser } from '../helpers.js';
+import { EXTRA_TEMPLATE_COUNTS } from '../../src/services/lawExamTemplates.js';
 
 let app: Express;
 let token: string;
@@ -35,20 +36,28 @@ describe('Шалгалт', () => {
     await request(app).post(`/api/exams/attempts/${s.body.id}/submit`).set(auth());
   });
 
-  it('тагнуул, гүйцэтгэх ажлын хуулийн өргөтгөсөн загварууд 50/50/60 асуулт өгнө', async () => {
+  it('хууль, түүхийн нэмэлт загвар бүр бүтэн асуулттай эхэлнэ', async () => {
     const t = await request(app).get('/api/exams/templates');
     const bySlug = (slug: string) => t.body.items.find((x: { slug: string }) => x.slug === slug);
-    for (const [slug, n] of [['tagnuulyn-khuul-50', 50], ['guitsetgekh-ajil-50', 50], ['tagnuul-guitsetgekh-kholimog', 60]] as const) {
+    for (const [slug, n] of Object.entries(EXTRA_TEMPLATE_COUNTS)) {
       const tpl = bySlug(slug);
       expect(tpl, slug).toBeTruthy();
       const s = await request(app).post('/api/exams/start').set(auth()).send({ templateId: tpl._id, mode: 'exam' });
       expect(s.status, slug).toBe(201);
-      expect(s.body.shortages ?? []).toEqual([]);
+      expect(s.body.shortages ?? [], slug).toEqual([]);
       const a = await request(app).get(`/api/exams/attempts/${s.body.id}`).set(auth());
-      expect(a.body.questions).toHaveLength(n);
-      expect(a.body.questions.every((q: { category: string }) => q.category === 'law')).toBe(true);
+      expect(a.body.questions, slug).toHaveLength(n);
+      const cats = new Set(a.body.questions.map((q: { category: string }) => q.category));
+      expect(cats.has('it'), slug).toBe(false);
       await request(app).post(`/api/exams/attempts/${s.body.id}/submit`).set(auth());
     }
+    const mix = bySlug('tuukh-kholimog-50');
+    const s = await request(app).post('/api/exams/start').set(auth()).send({ templateId: mix._id, mode: 'exam' });
+    const a = await request(app).get(`/api/exams/attempts/${s.body.id}`).set(auth());
+    const byCat: Record<string, number> = {};
+    for (const q of a.body.questions) byCat[q.category] = (byCat[q.category] ?? 0) + 1;
+    expect(byCat).toEqual({ history: 35, intelligence_history: 15 });
+    await request(app).post(`/api/exams/attempts/${s.body.id}/submit`).set(auth());
   });
 
   it('захиалгат шалгалтад тодорхой хууль сонгож болно', async () => {

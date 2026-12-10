@@ -15,7 +15,7 @@ import { ExamTemplate, HistoryEvent, HistoryTopic, Law, LawVersion, Source, User
 import { importParsedLaw, publishLawVersion, type LawRegistryEntry } from '../src/services/lawService.js';
 import { generateAll } from '../src/services/contentGenerator.js';
 import { seedIt } from '../src/it/seedIt.js';
-import { ensureLawExamTemplates } from '../src/services/lawExamTemplates.js';
+import { ensureExtraExamTemplates } from '../src/services/lawExamTemplates.js';
 import { hashPassword } from '../src/services/authService.js';
 import { normalizeText } from '../src/utils/text.js';
 import { DATA_DIR, loadRegistry } from './importLaws.js';
@@ -220,7 +220,7 @@ async function seedTemplates() {
     // Админ зассан загварыг дарж бичихгүй: зөвхөн байхгүй үед үүсгэнэ.
     await ExamTemplate.updateOne({ slug: t.slug }, { $setOnInsert: { passingScore: 80, difficulty: 'mixed', defaultMode: 'exam', isActive: true, ...t } }, { upsert: true });
   }
-  const extra = await ensureLawExamTemplates();
+  const extra = await ensureExtraExamTemplates();
   console.log(`✓ Шалгалтын загвар: ${templates.length + extra}`);
 }
 
