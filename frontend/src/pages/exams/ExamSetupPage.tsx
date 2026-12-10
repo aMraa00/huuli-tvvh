@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TemplatePicker } from '@/components/exam/TemplatePicker';
+import { DifficultyPicker } from '@/components/exam/DifficultyPicker';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BookOpenCheck, Timer } from 'lucide-react';
-import { Button, Card, Input, PageHeader, Segmented, Select } from '@/components/ui';
+import { Button, Card, Input, PageHeader, Segmented } from '@/components/ui';
 import { useDocumentTitle, useToast } from '@/hooks';
 import { useExamAvailabilityQuery, useExamTemplatesQuery, useItChaptersQuery, useLawsQuery, useStartExamMutation } from '@/store/api';
 import { errorMessage } from '@/store/baseQuery';
@@ -195,12 +196,7 @@ export default function ExamSetupPage() {
                   <Input label="Асуултын тоо" type="number" min={1} max={200} value={questionCount} onChange={(e) => setQuestionCount(Number(e.target.value) || 1)} />
                 )}
                 <Input label="Хугацаа (мин, 0=хязгааргүй)" type="number" min={0} max={300} value={duration} onChange={(e) => setDuration(Number(e.target.value) || 0)} />
-                <Select label="Хүндийн түвшин" value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
-                  <option value="mixed">Холимог</option>
-                  <option value="easy">Хялбар</option>
-                  <option value="medium">Дунд</option>
-                  <option value="hard">Хүнд</option>
-                </Select>
+                <DifficultyPicker value={difficulty} onChange={setDifficulty} />
                 {subject === 'it' && (
                   <fieldset>
                     <legend className="mb-2 text-sm font-medium">Бүлэг (сонгоогүй бол бүх бүлэг)</legend>
