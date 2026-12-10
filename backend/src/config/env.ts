@@ -21,6 +21,11 @@ const schema = z.object({
     .default('true')
     .transform((v) => v === 'true'),
   EXAM_EXPIRY_CRON: z.string().default('* * * * *'),
+  /** Сервер асахад МТ агуулгын хувилбар өөрчлөгдсөн бол автоматаар upsert хийнэ. */
+  AUTO_SEED_IT: z
+    .string()
+    .default('true')
+    .transform((v) => v === 'true'),
   ADMIN_EMAIL: z.string().email().optional(),
   ADMIN_PASSWORD: z.string().min(8).optional(),
   ADMIN_NAME: z.string().default('Систем админ'),

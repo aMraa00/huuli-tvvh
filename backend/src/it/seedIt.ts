@@ -1,4 +1,5 @@
-import type { Types } from 'mongoose';
+import { createHash } from 'node:crypto';
+import mongoose, { type Types } from 'mongoose';
 import { ExamTemplate, Flashcard, ItChapter, Question } from '../models/index.js';
 import { persist } from '../services/contentGenerator.js';
 import { normalizeText } from '../utils/text.js';
@@ -118,6 +119,25 @@ export async function seedItTemplates(ids: Map<string, Types.ObjectId>) {
     await ExamTemplate.updateOne({ slug: t.slug }, { $setOnInsert: { passingScore: 80, difficulty: 'mixed', defaultMode: 'exam', isActive: true, ...t } }, { upsert: true });
   }
   return templates.length;
+}
+
+/** Кодонд байгаа МТ агуулгын хэш. Агуулга өөрчлөгдөх бүрт шинэ утгатай болно. */
+export function itContentHash() {
+  return createHash('sha256').update(JSON.stringify(CHAPTERS)).digest('hex').slice(0, 16);
+}
+
+/**
+ * Сервер асах үед: өгөгдлийн санд бичигдсэн хэш кодынхоос ялгаатай (эсвэл бүлэг дутуу) бол л seedIt ажиллуулна.
+ * Shell руу хандах боломжгүй хостинг (Render free) дээр гараар seed хийх шаардлагагүй болгоно.
+ */
+export async function ensureItSeeded() {
+  const marks = mongoose.connection.collection<{ _id: string; hash: string; at: Date }>('seedMarks');
+  const hash = itContentHash();
+  const [mark, count] = await Promise.all([marks.findOne({ _id: 'it' }), ItChapter.countDocuments()]);
+  if (mark?.hash === hash && count >= CHAPTERS.length) return { skipped: true as const, hash };
+  const result = await seedIt();
+  await marks.updateOne({ _id: 'it' }, { $set: { hash, at: new Date() } }, { upsert: true });
+  return { skipped: false as const, hash, ...result };
 }
 
 export async function seedIt() {

@@ -2,6 +2,7 @@ import { env } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { createApp } from './app.js';
 import { startJobs, stopJobs } from './jobs/index.js';
+import { ensureItSeeded } from './it/seedIt.js';
 
 async function main() {
   await connectDB(env.MONGODB_URI);
@@ -10,6 +11,17 @@ async function main() {
     console.log(`STATE ACADEMY API: http://localhost:${env.PORT}/api (баримт бичиг: /api/docs)`);
   });
   startJobs();
+  if (env.AUTO_SEED_IT) {
+    ensureItSeeded()
+      .then((r) =>
+        console.log(
+          r.skipped
+            ? `✓ МТ агуулга шинэчлэгдсэн байна (${r.hash})`
+            : `✓ МТ агуулга seed хийлээ (${r.hash}): ${r.chapters} бүлэг, асуулт +${r.questions.inserted}/~${r.questions.updated}, карт +${r.flashcards.inserted}/~${r.flashcards.updated}, загвар ${r.templates}`
+        )
+      )
+      .catch((e) => console.error('МТ агуулга seed хийхэд алдаа гарлаа:', e));
+  }
 
   const shutdown = async (signal: string) => {
     console.log(`${signal} — сервер унтарч байна...`);
